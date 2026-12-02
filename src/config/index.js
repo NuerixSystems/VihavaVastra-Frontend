@@ -1,0 +1,46 @@
+// Vihana Vastra storefront configuration.
+// Public storefront calls are restricted by the backend to Vihana tenant 55.
+export const BRAND = {
+  name: 'Vihana Vastra',
+  tagline: ['Elegance', 'In Every Drape'],
+  email: '',
+  currency: 'INR',
+  phone: '',
+  whatsapp: '',
+  instagramUrl: '',
+  instagramHandle: '',
+  description: 'A celebration of timeless Indian sarees, graceful drapes and the beauty of tradition.',
+};
+
+export const UPI = {
+  id: (import.meta.env.VITE_UPI_ID || '').trim(),
+  payee: (import.meta.env.VITE_UPI_PAYEE || 'Vihana Vastra').trim(),
+  qrImage: (import.meta.env.VITE_UPI_QR_IMAGE || '').trim(),
+  utrLength: 12,
+};
+
+export const CRM = {
+  tenantId: 55,
+  apiUrl: (import.meta.env.VITE_CRM_API_URL || 'http://127.0.0.1:8000/api/vihana').trim().replace(/\/+$/, ''),
+  mediaUrl: (import.meta.env.VITE_MEDIA_BASE || 'http://127.0.0.1:8000').trim().replace(/\/+$/, ''),
+};
+
+export const GOOGLE_CLIENT_ID = '';
+
+export const EXCLUDED_CATEGORY_SLUGS = [];
+export const HIDDEN_TAGS = [];
+export const CART = { maxQtyPerLine: 100 };
+
+export const NAV_LINKS = [
+  { key: 'home', label: 'Home', to: '/' },
+  { key: 'shop', label: 'Shop', to: '/shop' },
+  { key: 'about', label: 'About Us', to: '/about' },
+  { key: 'contact', label: 'Contact Us', to: '/contact' },
+];
+
+export const FOOTER_CARE_LINKS = [
+  { label: 'Help & Support', to: '/contact' },
+  { label: 'Privacy Policy', to: '/privacy' },
+  { label: 'Terms & Conditions', to: '/terms' },
+  { label: 'Shipping Policy', to: '/shipping-policy' },
+];

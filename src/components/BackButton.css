@@ -1,0 +1,2 @@
+.back-btn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; transition: background .15s, color .15s; }
+@media (min-width: 900px) { .back-btn { display: none; } }

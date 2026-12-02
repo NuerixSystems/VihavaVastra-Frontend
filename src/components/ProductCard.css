@@ -1,0 +1,57 @@
+/* ---------- Product grid ---------- */
+.product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+@media (min-width: 640px) { .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 18px; } }
+@media (min-width: 1024px) { .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 22px; } }
+/* Shop has a filter sidebar from 901px, so it keeps one column fewer until there is room. */
+@media (min-width: 901px) and (max-width: 1279px) { .product-grid--shop { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Card ---------- */
+.product-card {
+  position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper);
+  transition: box-shadow .3s var(--ease), border-color .3s, transform .3s var(--ease);
+}
+.product-card:hover { border-color: var(--line-gold); box-shadow: var(--shadow-md); transform: translateY(-3px); }
+.product-link::after { content: ''; position: absolute; inset: 0; z-index: 1; } /* whole card is clickable */
+.product-card:hover .product-link { color: var(--gold-700); }
+
+.product-media { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--cream); }
+.product-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .6s var(--ease); }
+.product-card:hover .product-img { transform: scale(1.05); }
+.product-media .safe-image-fallback { width: 100%; height: 100%; }
+.product-image-link { position: relative; z-index: 2; display: block; width: 100%; height: 100%; }
+
+.product-badge {
+  position: absolute; top: 10px; left: 10px; z-index: 3; padding: 4px 10px; border-radius: 999px;
+  background: var(--wine-800); color: var(--gold-200); font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+}
+
+.wish-btn {
+  position: absolute; top: 6px; right: 6px; z-index: 6; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--wine-800); transition: transform .2s, color .2s;
+}
+.wish-btn::before { content: ''; position: absolute; inset: 6px; z-index: -1; border-radius: 50%; background: rgba(255, 253, 249, .92); box-shadow: var(--shadow-sm); }
+.wish-btn:hover { transform: scale(1.08); color: var(--gold-700); }
+.wish-btn.is-on { color: var(--danger); }
+
+.product-info { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 12px 12px 14px; }
+.product-cat { margin: 0; color: var(--gold-700); font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.product-name {
+  display: -webkit-box; min-height: 2.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  font-family: var(--font-ui); font-size: .95rem; font-weight: 500; line-height: 1.3; color: var(--ink);
+}
+.product-desc { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--muted); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.product-foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 8px; }
+.product-price { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--wine-800); font-size: 1.1rem; font-weight: 700; }
+.product-price s { color: var(--muted); font-size: .85rem; font-weight: 400; }
+.product-add { position: relative; z-index: 2; width: 100%; min-height: 42px; padding: 8px 12px; font-size: .88rem; }
+
+.stock-badge { width: fit-content; padding: 3px 10px; border: 1px solid #edc98c; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); font-size: .72rem; font-weight: 600; }
+
+/* Out of stock: dim the photo, keep the wishlist usable, disable the link overlay */
+.product-card--out-of-stock .product-img { filter: grayscale(.7); opacity: .7; }
+.product-card--out-of-stock .product-link::after { display: none; }
+.product-link--disabled { color: var(--muted); pointer-events: none; }
+.product-add--out-of-stock, .product-add--out-of-stock:disabled { opacity: 1; background: var(--cream); border-color: var(--line); color: var(--muted); }
+
+@media (min-width: 640px) { .product-info { padding: 14px 16px 16px; } .product-name { font-size: 1rem; } }

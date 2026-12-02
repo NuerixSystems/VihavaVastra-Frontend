@@ -1,0 +1,22 @@
+/* Story banner */
+.story {
+  position: relative; isolation: isolate; margin: 64px auto 0; max-width: 1440px; overflow: hidden; text-align: center; color: var(--ivory);
+  background: linear-gradient(135deg, var(--wine-950), var(--wine-800));
+}
+@media (min-width: 900px) { .story { margin-top: 88px; } }
+.story::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--story-img, none) center / cover no-repeat; opacity: .35; }
+.story::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(38, 13, 25, .72), rgba(38, 13, 25, .88)); }
+.story-inner { max-width: 44rem; margin: 0 auto; padding: 64px var(--gutter); }
+@media (min-width: 900px) { .story-inner { padding-block: 96px; } }
+.story-eyebrow { color: var(--gold-300); }
+.story-title { color: var(--gold-200); font-size: clamp(2.1rem, 5.5vw, 3.4rem); font-weight: 500; }
+.story-text { margin: 16px auto 28px; max-width: 34rem; color: rgba(251, 246, 238, .86); font-size: 1.05rem; line-height: 1.7; }
+
+/* Why choose us */
+.why-grid { display: grid; gap: 16px; }
+@media (min-width: 700px) { .why-grid { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
+.why-card { padding: 28px 22px; text-align: center; border: 1px solid var(--line-gold); border-radius: var(--radius); background: var(--paper); transition: transform .25s var(--ease), box-shadow .25s; }
+.why-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.why-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--gold-300); border-radius: 50%; background: var(--cream); color: var(--wine-800); }
+.why-card-title { margin: 16px 0 6px; font-size: 1.4rem; }
+.why-card-text { margin: 0; color: var(--muted); font-size: .95rem; }

@@ -1,0 +1,291 @@
+.contact-intro { margin: 0 0 18px; color: var(--muted); max-width: 640px; }
+
+/* --- Contact Channels (Desktop & Base) --- */
+.contact-channels { 
+  list-style: none; 
+  margin: 0 auto 32px; /* 'auto' centers the container */
+  padding: 0; 
+  display: flex; 
+  flex-wrap: wrap;
+  justify-content: center; /* Centers the items inside */
+  gap: 16px; 
+  max-width: 850px; /* Prevents them from stretching across the whole screen */
+  width: 100%;
+}
+
+.contact-channels li {
+  flex: 1 1 240px; /* Allows them to grow but caps at a medium width */
+  max-width: 280px; /* Medium size width */
+}
+
+/* Base Card Style */
+.contact-card {
+  display: flex; 
+  align-items: center; 
+  gap: 12px; 
+  padding: 14px 20px; /* Slightly reduced padding */
+  border-radius: 999px; /* Pill shape */
+  background: var(--cream); 
+  border: 1px solid rgba(184, 147, 90, .35); 
+  color: var(--burgundy);
+  transition: all .2s ease;
+  width: 100%;
+}
+
+.contact-card:hover { 
+  border-color: var(--gold); 
+  transform: translateY(-2px); 
+}
+
+.contact-card span { 
+  display: grid; 
+  gap: 2px; 
+  min-width: 0; 
+}
+
+.contact-card small { 
+  color: var(--muted); 
+  font-size: .85rem; 
+  overflow-wrap: anywhere; 
+}
+
+/* 
+  =============================================
+  BRAND COLORS (WhatsApp, Call, Instagram)
+  =============================================
+*/
+
+/* --- WhatsApp --- */
+.contact-card--whatsapp {
+  background-color: #25D366;
+  border-color: #25D366;
+  color: #FFFFFF;
+}
+.contact-card--whatsapp:hover {
+  border-color: #1EBE5A;
+  background-color: #1EBE5A;
+}
+.contact-card--whatsapp small {
+  color: rgba(255, 255, 255, 0.9);
+}
+.contact-card--whatsapp svg {
+  color: #FFFFFF;
+  stroke: #FFFFFF;
+}
+
+/* --- Call Us (Red) --- */
+.contact-card--call {
+  background-color: #E83A2E;
+  border-color: #E83A2E;
+  color: #FFFFFF;
+}
+.contact-card--call:hover {
+  border-color: #CC2B20;
+  background-color: #CC2B20;
+}
+.contact-card--call small {
+  color: rgba(255, 255, 255, 0.9);
+}
+.contact-card--call svg {
+  color: #FFFFFF;
+  stroke: #FFFFFF;
+}
+
+/* --- Instagram (Gradient) --- */
+.contact-card--instagram {
+  background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+  border: none;
+  color: #FFFFFF;
+}
+.contact-card--instagram:hover {
+  opacity: 0.9;
+  transform: translateY(-2px);
+}
+.contact-card--instagram small {
+  color: rgba(255, 255, 255, 0.9);
+}
+.contact-card--instagram svg rect,
+.contact-card--instagram svg circle {
+  stroke: #FFFFFF;
+}
+.contact-card--instagram svg circle[fill] {
+  fill: #FFFFFF;
+}
+
+
+/* ---------- Forms & Layout ---------- */
+.contact-single { max-width: 640px; }
+.contact-single .checkout-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* --- Added Password Input & Toggle Styles --- */
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 44px; /* Make room for the eye icon */
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease;
+}
+
+.password-toggle:hover {
+  color: var(--burgundy);
+}
+
+.password-toggle:focus {
+  outline: none;
+  color: var(--burgundy);
+}
+/* -------------------------------------------- */
+
+.pay-methods { border: 0; margin: 26px 0 0; padding: 0; display: grid; gap: 12px; min-width: 0; }
+.pay-methods legend { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; padding: 0; margin-bottom: 12px; }
+.pay-option {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius);
+  background: var(--paper); border: 1px solid var(--line); cursor: pointer;
+}
+.pay-option.is-selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.pay-option input { margin-top: 4px; accent-color: var(--burgundy); }
+.pay-option span { display: grid; gap: 2px; }
+.pay-option small { color: var(--muted); }
+
+.upi-box { display: grid; gap: 10px; justify-items: center; padding: 20px 16px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--line); text-align: center; }
+.upi-qr { width: 200px; height: 200px; object-fit: contain; border-radius: 8px; background: var(--paper); }
+.upi-id, .upi-amount, .upi-note, .upi-missing { margin: 0; }
+.upi-amount { font-size: 1.1rem; }
+.upi-missing, .upi-note { color: var(--muted); font-size: .9rem; }
+.upi-steps { margin: 4px 0 0; padding-left: 20px; text-align: left; color: var(--muted); font-size: .92rem; display: grid; gap: 4px; justify-self: stretch; }
+.upi-box .field { justify-self: stretch; text-align: left; }
+
+.contact-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.contact-items li { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: start; }
+.contact-items img, .contact-items .safe-image-fallback { width: 52px; height: 66px; object-fit: cover; border-radius: 6px; font-size: 1.2rem; }
+.contact-item-body { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
+.contact-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+
+/* ---------- MOBILE VIEW (Icons Only, Horizontal) ---------- */
+@media (max-width: 700px) { 
+  /* Reset the flex layout for mobile circles */
+  .contact-channels { 
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 20px; 
+    margin: 0 0 24px 0; 
+    max-width: 100%;
+  } 
+
+  .contact-channels li {
+    flex: none;
+    width: 64px;
+    height: 64px;
+  }
+
+  .contact-card {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  .contact-card span {
+    display: none;
+  }
+
+  .contact-card svg {
+    width: 28px;
+    height: 28px;
+  }
+
+}
+
+/* ---------- Enquiry success popup ---------- */
+.enquiry-success-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(63, 20, 38, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fade-in 0.2s ease;
+}
+
+.enquiry-success-box {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 2.5rem 2rem;
+  max-width: 440px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 25px 70px rgba(63, 20, 38, 0.4);
+  animation: pop-in 0.25s ease;
+}
+
+.enquiry-success-icon {
+  font-size: 3.5rem;
+  line-height: 1;
+  margin-bottom: 1rem;
+}
+
+.enquiry-success-box h3 {
+  margin: 0 0 0.75rem;
+  color: var(--burgundy, #171717);
+  font-family: var(--font-display, serif);
+  font-size: 1.5rem;
+}
+
+.enquiry-success-box p {
+  margin: 0 0 0.5rem;
+  color: var(--muted, #827b70);
+  font-size: 0.95rem;
+}
+
+.enquiry-success-box p:last-of-type {
+  margin-bottom: 1.5rem;
+}
+
+.enquiry-success-box strong {
+  color: var(--burgundy, #171717);
+}
+
+.enquiry-success-box .btn {
+  min-width: 140px;
+  padding: 12px 32px;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

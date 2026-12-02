@@ -1,0 +1,33 @@
+.site-footer { margin-top: 80px; color: rgba(251, 246, 238, .82); background: var(--wine-950); border-top: 3px solid var(--gold-500); }
+.footer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; padding-block: 48px 32px; }
+.footer-about { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.footer-logo img { width: 104px; height: auto; object-fit: contain; }
+.footer-desc { max-width: 30ch; margin: 14px 0 0; font-size: .95rem; }
+
+.footer-title { position: relative; margin: 0 0 16px; padding-bottom: 10px; color: var(--gold-200); font-size: 1.3rem; font-weight: 500; }
+.footer-title::after { content: ''; position: absolute; left: 0; bottom: 0; width: 28px; height: 2px; background: var(--gold-500); }
+.footer-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.footer-list a, .footer-all-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0; border: 0; background: transparent; color: rgba(251, 246, 238, .82); font-size: .92rem; transition: color .15s, transform .15s; }
+.footer-list a:hover, .footer-all-btn:hover { color: var(--gold-200); transform: translateX(3px); }
+.footer-all-btn { color: var(--gold-300); font-weight: 500; }
+.rotate-icon { transform: rotate(-90deg); }
+
+.footer-social { display: flex; gap: 12px; }
+.footer-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(226, 197, 139, .5); border-radius: 50%; color: var(--gold-200); transition: background .2s, color .2s, transform .2s; }
+.footer-social a:hover { background: var(--gold-300); color: var(--wine-900); transform: translateY(-2px); }
+.footer-phone { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; }
+.footer-phone:hover { color: var(--gold-200); }
+
+.footer-bottom { padding: 18px var(--gutter); border-top: 1px solid rgba(226, 197, 139, .2); text-align: center; font-size: .85rem; color: rgba(251, 246, 238, .65); }
+.footer-bottom p { margin: 0; }
+.footer-powered { color: var(--gold-300); font-weight: 500; }
+.footer-powered:hover { color: var(--gold-200); text-decoration: underline; }
+
+@media (min-width: 900px) {
+  .footer-grid { grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); gap: 40px; padding-block: 64px 40px; }
+  .footer-grid:has(.footer-col:nth-child(5)) { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); }
+  .footer-about { grid-column: auto; align-items: flex-start; text-align: left; }
+  .footer-logo img { width: 124px; }
+}
+/* Tab bar sits over the bottom edge on phones — keep the copyright line clear of it. */
+@media (max-width: 899px) { .site-footer { margin-top: 56px; } }

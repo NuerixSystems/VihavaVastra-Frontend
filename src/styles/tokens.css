@@ -1,0 +1,64 @@
+/* ==========================================================================
+   Design tokens — the single source of truth for colour, type, spacing.
+   Palette: deep wine + antique gold on warm ivory (a classic saree-boutique look).
+   ========================================================================== */
+:root {
+  /* Wine (brand) */
+  --wine-950: #260d19;
+  --wine-900: #351323;
+  --wine-800: #4a1b31;
+  --wine-700: #66304a;
+
+  /* Gold (accent). 600 is dark enough for text on ivory; 300/200 are for fills and dark backgrounds. */
+  --gold-700: #7d5a22;
+  --gold-600: #98712c;
+  --gold-500: #b98a3e;
+  --gold-400: #d2a85a;
+  --gold-300: #e2c58b;
+  --gold-200: #efdcb4;
+
+  /* Neutrals */
+  --ivory: #fbf6ee;
+  --cream: #f3e8d7;
+  --paper: #fffdf9;
+  --ink: #3b1f2e;
+  --muted: #6f6168;
+  --line: rgba(74, 27, 49, .14);
+  --line-gold: rgba(185, 138, 62, .38);
+
+  /* Feedback */
+  --danger: #a4262c;
+  --danger-bg: #fbeeee;
+  --warn-bg: #fff3d6;
+  --warn-ink: #7a5a10;
+  --ok: #2f6b45;
+
+  /* Legacy aliases — older page stylesheets still reference these names. */
+  --burgundy: var(--wine-800);
+  --burgundy-deep: var(--wine-900);
+  --gold: var(--gold-600);
+  --champagne: var(--gold-200);
+  --page: var(--ivory);
+
+  /* Type */
+  --font-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Figtree Variable', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Shape & depth */
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 2px 10px rgba(53, 19, 35, .06);
+  --shadow-md: 0 12px 32px rgba(53, 19, 35, .12);
+
+  /* Layout */
+  --maxw: 1280px;
+  --gutter: 16px;
+  --header-h: 64px;
+  --tabbar-h: 60px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+@media (min-width: 900px) {
+  :root { --gutter: 32px; --header-h: 80px; }
+}
