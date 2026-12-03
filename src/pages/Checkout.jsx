@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, MapPin, PackageCheck, QrCode, ShieldCheck } from 'lucide-react';
 import SafeImage from '../components/SafeImage';
+import UpiPayment from '../components/UpiPayment';
 import { useStore } from '../context/StoreContext';
 import { useUI } from '../context/UIContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useCheckoutStatus } from '../hooks/useCheckoutStatus';
+import { useIsLoggedIn } from '../hooks/useIsLoggedIn';
 import { getAddresses, createAddress } from '../services/address';
 import { getSession } from '../services/auth';
-import { placeOrderRemote, submitOrderUtr } from '../services/orders';
-import { UPI } from '../config';
+import { placeOrderRemote } from '../services/orders';
 import { formatPrice } from '../utils/format';
 import './CartPage.css';
 import './Checkout.css';
@@ -18,20 +20,11 @@ const emptyAddress = {
   city: '', state: '', pincode: '', country: 'India', isDefault: true,
 };
 
-const getPayment = (order) => order?.payment ?? order?.payments?.[0] ?? {};
-const makeUpiUri = ({ upiId, payee, amount, orderNumber }) => {
-  if (!upiId) return '';
-  const params = new URLSearchParams({
-    pa: upiId, pn: payee || 'Vihana Vastra',
-    am: Number(amount || 0).toFixed(2), cu: 'INR',
-    tn: `Vihana order ${orderNumber || ''}`.trim(),
-  });
-  return `upi://pay?${params.toString()}`;
-};
-
 export default function Checkout() {
-  const { lines, cartTotal, clearCart } = useStore();
+  const { lines, cartTotal, refreshCart } = useStore();
   const { open } = useUI();
+  const checkout = useCheckoutStatus();
+  const loggedIn = useIsLoggedIn();
   const [addresses, setAddresses] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [form, setForm] = useState(emptyAddress);
@@ -41,13 +34,13 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdOrder, setCreatedOrder] = useState(null);
-  const [utr, setUtr] = useState('');
-  const [utrBusy, setUtrBusy] = useState(false);
-  const [utrMessage, setUtrMessage] = useState('');
+  const [orderNotice, setOrderNotice] = useState('');
   useDocumentTitle(createdOrder ? 'Complete payment' : 'Checkout');
 
   useEffect(() => {
-    if (!getSession()) { setLoading(false); open('login'); return; }
+    if (!checkout.available) return;
+    if (!loggedIn) { setLoading(false); open('login'); return; }
+    setLoading(true);
     let active = true;
     getAddresses()
       .then((items) => {
@@ -60,17 +53,9 @@ export default function Checkout() {
       .catch((err) => setError(err.message || 'Could not load saved addresses.'))
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [open]);
+  }, [open, checkout.available, loggedIn]);
 
   const change = (event) => setForm((old) => ({ ...old, [event.target.name]: event.target.value }));
-  const payment = getPayment(createdOrder);
-  const upiId = payment.upi_id || payment.upiId || UPI.id;
-  const payee = payment.payee_name || payment.payee || UPI.payee;
-  const amount = payment.amount ?? createdOrder?.total ?? cartTotal;
-  const qrImage = payment.qr_image_url || payment.qrImage || UPI.qrImage;
-  const upiUri = useMemo(() => makeUpiUri({
-    upiId, payee, amount, orderNumber: createdOrder?.number || createdOrder?.id,
-  }), [upiId, payee, amount, createdOrder]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -92,10 +77,21 @@ export default function Checkout() {
         setSelectedId(String(saved.id));
         setAddingAddress(false);
       }
-      const order = await placeOrderRemote({ addressId, notes: notes.trim() });
+      const requestKey = `vihana:checkout:${getSession().customer.id}`;
+      let requestId = sessionStorage.getItem(requestKey);
+      if (!requestId) {
+        requestId = crypto.randomUUID();
+        sessionStorage.setItem(requestKey, requestId);
+      }
+      const order = await placeOrderRemote({ addressId, requestId, notes: notes.trim() });
       if (!order?.id || order.id === 'undefined') throw new Error('The order API did not return an order ID. Please check your orders before retrying to avoid a duplicate.');
       setCreatedOrder(order);
-      clearCart();
+      try {
+        sessionStorage.removeItem(requestKey);
+      } catch {
+        setOrderNotice('Order created, but checkout could not clear its retry key. Contact the store before placing another order.');
+      }
+      refreshCart();
     } catch (err) {
       setError(err.message || 'Unable to place your order. Please try again.');
     } finally {
@@ -103,26 +99,8 @@ export default function Checkout() {
     }
   };
 
-  const submitUtr = async (event) => {
-    event.preventDefault();
-    const value = utr.trim();
-    if (!/^[a-z0-9]{6,100}$/i.test(value)) {
-      setUtrMessage('Enter a valid UTR / transaction reference (6–100 letters or numbers).');
-      return;
-    }
-    setUtrBusy(true);
-    setUtrMessage('');
-    try {
-      await submitOrderUtr(createdOrder.id, value);
-      setUtrMessage('Payment reference submitted. The store team will verify your payment.');
-      setUtr('');
-    } catch (err) {
-      setUtrMessage(err.message || 'Could not submit the payment reference.');
-    } finally {
-      setUtrBusy(false);
-    }
-  };
-
+  if (checkout.loading) return <div className="container"><div className="empty"><p>Checking checkout availability…</p></div></div>;
+  if (!checkout.available) return <div className="container"><div className="empty"><h1>Checkout unavailable</h1><p>{checkout.error || 'Ordering and payment are not available yet.'}</p></div></div>;
   if (loading) return <div className="container"><div className="empty"><p>Loading checkout…</p></div></div>;
   if (!getSession()) return <div className="container"><div className="empty"><h1>Login required</h1><p>Please log in to continue checkout.</p><button className="btn" onClick={() => open('login')}>Login</button></div></div>;
 
@@ -134,32 +112,18 @@ export default function Checkout() {
           <p className="checkout-eyebrow">ORDER CREATED</p>
           <h1 className="section-title">Thank you for your order</h1>
           <p>Your order <strong>#{createdOrder.number || createdOrder.id}</strong> has been recorded.</p>
+          {orderNotice && <p role="alert">{orderNotice}</p>}
         </div>
         <div className="checkout-payment-layout">
           <section className="checkout-panel checkout-payment-panel">
             <div className="checkout-panel-heading"><span className="checkout-step">1</span><div><h2>Complete your payment</h2><p>Scan the QR code using any UPI app</p></div></div>
-            {qrImage ? (
-              <img className="checkout-qr-image" src={qrImage} alt="Vihana Vastra UPI payment QR code" />
-            ) : upiUri ? (
-              <img className="checkout-qr-image" src={`https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data=${encodeURIComponent(upiUri)}`} alt="UPI payment QR code" />
-            ) : (
-              <div className="checkout-qr-placeholder"><QrCode size={42} /><strong>Payment QR not configured</strong><span>Ask the store to configure its UPI ID or upload its QR image.</span></div>
-            )}
-            <div className="checkout-payment-amount"><span>Amount to pay</span><strong>{formatPrice(amount)}</strong></div>
-            {upiId && <p className="checkout-upi-id">UPI ID: <strong>{upiId}</strong></p>}
-            {upiUri && <a className="btn checkout-pay-link" href={upiUri}>Pay with UPI app</a>}
-            <form className="checkout-utr-form" onSubmit={submitUtr}>
-              <label className="field">UPI transaction reference / UTR
-                <input value={utr} onChange={(e) => setUtr(e.target.value.replace(/[^a-z0-9]/gi, '').slice(0, 100))} placeholder="Enter UTR after payment" required />
-              </label>
-              {utrMessage && <p className="checkout-status-message" role="status">{utrMessage}</p>}
-              <button className="btn" type="submit" disabled={utrBusy}>{utrBusy ? 'Submitting…' : 'Submit payment reference'}</button>
-            </form>
-            <p className="checkout-secure-note"><ShieldCheck size={16} /> Payment will be verified by the store team.</p>
+            {createdOrder.paymentStatus === 'pending'
+              ? <UpiPayment order={createdOrder} onSubmitted={(value) => setCreatedOrder((old) => ({ ...old, utrId: value }))} />
+              : <p>Payment status: {createdOrder.paymentStatus}.</p>}
           </section>
           <aside className="checkout-panel checkout-order-panel">
             <div className="checkout-panel-heading"><span className="checkout-step"><PackageCheck size={17} /></span><div><h2>Order summary</h2><p>Order #{createdOrder.number || createdOrder.id}</p></div></div>
-            <p className="checkout-summary-total"><span>Order total</span><strong>{formatPrice(createdOrder.total ?? amount)}</strong></p>
+            <p className="checkout-summary-total"><span>Order total</span><strong>{formatPrice(createdOrder.total)}</strong></p>
             <p className="checkout-status-message">Order status: {createdOrder.status || 'Placed'} · Payment: {createdOrder.paymentStatus || 'Pending'}</p>
             <Link to="/orders" className="btn checkout-secondary-action">View my orders</Link>
             <Link to="/shop" className="checkout-back-link">Continue shopping</Link>
@@ -217,6 +181,7 @@ export default function Checkout() {
           <ul className="checkout-product-list">
             {lines.map((line) => <li key={line.key}><SafeImage src={line.product.image} alt={line.product.name} label={line.product.name} /><div><strong>{line.product.name}</strong>{line.design && <small>Design: {line.design.label}</small>}<small>Qty: {line.qty}</small></div><b>{formatPrice(line.product.price * line.qty)}</b></li>)}
           </ul>
+          <p>Delivery: Free</p>
           <div className="checkout-summary-total"><span>Total payable</span><strong>{formatPrice(cartTotal)}</strong></div>
           {error && <p className="checkout-error" role="alert">{error}</p>}
           <button className="btn checkout-place-order" type="submit" disabled={submitting}>{submitting ? 'Creating your order…' : 'Place order & continue to payment'}</button>

@@ -1,43 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import SafeImage from '../components/SafeImage';
+import UpiPayment from '../components/UpiPayment';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { getOrder, submitOrderUtr } from '../services/orders';
+import { getOrder } from '../services/orders';
 import { formatPrice } from '../utils/format';
-import NotFound from './NotFound';
 import './CartPage.css';
 import './OrderSuccess.css';
 
 export default function OrderSuccess() {
   const { id } = useParams();
-  const location = useLocation();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [utr, setUtr] = useState('');
-  const [utrMessage, setUtrMessage] = useState('');
-  const [utrBusy, setUtrBusy] = useState(false);
+  const [error, setError] = useState('');
   useDocumentTitle(order ? 'Order placed' : 'Order details');
   useEffect(() => {
     let active = true;
     getOrder(id).then((data) => { if (active) setOrder(data); })
-      .catch(() => { if (active) setOrder(null); })
+      .catch((err) => { if (active) setError(err.message || 'Could not load this order.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [id]);
   if (loading) return <div className="container"><div className="empty"><p>Loading order…</p></div></div>;
-  if (!order) return <NotFound message="We could not find this order." />;
-  const payment = location.state?.payment;
-  const sendUtr = async (event) => {
-    event.preventDefault();
-    if (!/^[a-z0-9]{6,100}$/i.test(utr.trim())) { setUtrMessage('Enter a valid UTR with 6–100 letters or numbers.'); return; }
-    setUtrBusy(true); setUtrMessage('');
-    try {
-      await submitOrderUtr(order.id, utr.trim());
-      setUtrMessage('UTR submitted. Your payment is awaiting verification.');
-      setUtr('');
-    } catch (error) { setUtrMessage(error.message || 'Could not submit UTR.'); }
-    finally { setUtrBusy(false); }
-  };
+  if (error || !order) return <div className="container"><div className="empty"><p role="alert">{error || 'Order not found.'}</p><Link to="/orders" className="btn">View my orders</Link></div></div>;
   return (
     <div className="container">
       <section className="section order-done">
@@ -56,20 +41,8 @@ export default function OrderSuccess() {
             ))}
           </ul>
           <p className="summary-row summary-total"><span>Total</span><strong>{formatPrice(order.total)}</strong></p>
-          <div className="form-hint">
-            {payment?.upi_enabled
-              ? `UPI payment is available. Pay ${formatPrice(payment.amount)} to ${payment.upi_id || payment.payee_name}.`
-              : 'Your order has been recorded. Vihana UPI payment is not configured yet, so payment/UTR submission is currently unavailable. Please contact the store after its payment details are configured.'}
-          </div>
-          {payment?.upi_enabled && (
-            <form className="checkout-form" onSubmit={sendUtr}>
-              {payment.qr_image_url && <img src={payment.qr_image_url} alt="Vihana Vastra UPI QR code" style={{ maxWidth: 220 }} />}
-              <label className="field">UPI transaction reference (6–100 letters or numbers)
-                <input inputMode="text" maxLength={100} value={utr} onChange={(e) => setUtr(e.target.value.replace(/[^a-z0-9]/gi, ''))} required />
-              </label>
-              {utrMessage && <p className="form-hint" role="status">{utrMessage}</p>}
-              <button className="btn" type="submit" disabled={utrBusy}>{utrBusy ? 'Submitting…' : 'Submit UTR'}</button>
-            </form>
+          {order.paymentMethod === 'UPI' && order.paymentStatus === 'pending' && (
+            <UpiPayment order={order} onSubmitted={(value) => setOrder((old) => ({ ...old, utrId: value }))} />
           )}
         </div>
         <Link to="/orders" className="btn">View my orders</Link>

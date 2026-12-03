@@ -25,7 +25,7 @@ export default function ReviewsSection({ product }) {
       <div className="section-head">
         <div>
           <h2 id="reviews-title" className="section-title">Customer reviews</h2>
-          <p className="section-sub">{summary.count ? `${summary.count} review(s) · ${Number(summary.average || 0).toFixed(1)} / 5` : 'No approved reviews yet'}</p>
+          <p className="section-sub">{status === 'error' ? 'Reviews are unavailable.' : summary.count ? `${summary.count} review(s) · ${Number(summary.average || 0).toFixed(1)} / 5` : 'No approved reviews yet'}</p>
           {summary.count > 0 && <StarRating value={summary.average} size={20} />}
         </div>
         <button type="button" className="btn" onClick={startReview}>Write a review</button>

@@ -146,6 +146,7 @@ function ProductDetails({ product }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [designId, setDesignId] = useState(null);
   const [designError, setDesignError] = useState(false);
+  const [cartError, setCartError] = useState('');
 
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
@@ -284,10 +285,11 @@ function ProductDetails({ product }) {
     };
   }, [lightboxOpen, currentImageIndex, galleryImages]);
 
-  const add = () => {
+  const add = async () => {
     if (outOfStock || atMax) return;
 
-    const result = addToCart(product.id, designId);
+    setCartError('');
+    const result = await addToCart(product.id, designId);
     
     if (result?.reason === 'design-required') {
       setDesignError(true);
@@ -300,10 +302,7 @@ function ProductDetails({ product }) {
       return;
     }
 
-    // If successfully added, redirect to Cart Page
-    if (result?.ok) {
-      navigate('/cart');
-    }
+    if (result?.reason === 'server-error') setCartError(result.message);
   };
 
   return (
@@ -539,6 +538,7 @@ function ProductDetails({ product }) {
                 {wished ? 'Saved' : 'Save'}
               </button>
             </div>
+            {cartError && <p className="field-error" role="alert">{cartError}</p>}
 
             {!outOfStock && atMax && (
               <p className="qty-note">

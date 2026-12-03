@@ -1,4 +1,5 @@
 import { CRM, EXCLUDED_CATEGORY_SLUGS, HIDDEN_TAGS } from '../config';
+import { api } from './api';
 
 let products = [];
 let categories = [];
@@ -22,26 +23,26 @@ const hiddenTags = new Set(HIDDEN_TAGS.map((x) => String(x).toLowerCase()));
 export function setCatalog(data) {
   const rawProducts = Array.isArray(data?.products) ? data.products : [];
   const rawCategories = Array.isArray(data?.categories) ? data.categories : [];
-  const categoryMap = new Map(rawCategories.map((c) => [String(c.category_id), {
-    id: String(c.category_id),
-    categoryId: Number(c.category_id),
-    name: c.category_name || 'Collection',
-    slug: slugify(c.category_name),
+  const categoryMap = new Map(rawCategories.map((c) => [String(c.id), {
+    id: String(c.id),
+    categoryId: Number(c.id),
+    name: c.name,
+    slug: c.slug,
     image: '',
   }]));
 
   products = rawProducts.map((p) => {
     const category = categoryMap.get(String(p.category_id));
-    const categoryName = p.category_name || category?.name || 'All Products';
+    const categoryName = category?.name || 'All Products';
     const categorySlug = category?.slug || slugify(categoryName);
-    const image = imageUrl(p.image_url || p.product_image);
+    const image = imageUrl(p.image);
     const tag = p.tag && !hiddenTags.has(String(p.tag).toLowerCase()) ? p.tag : null;
     return {
       ...p,
-      id: String(p.product_id),
-      productId: Number(p.product_id),
-      slug: String(p.product_id),
-      name: p.product_name || 'Product',
+      id: String(p.slug),
+      productId: Number(p.id),
+      slug: String(p.slug),
+      name: p.name,
       description: p.description || '',
       price: Number(p.price || 0),
       sku: p.sku || '',
@@ -51,7 +52,7 @@ export function setCatalog(data) {
       categoryName,
       categorySlug,
       tag,
-      designs: [],
+      designs: Array.isArray(p.designs) ? p.designs : [],
       isNew: false,
       bestSeller: false,
       featured: false,
@@ -77,37 +78,20 @@ export function setCatalog(data) {
 }
 
 export async function hydrateCatalog({ timeoutMs = 60000 } = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(`${CRM.apiUrl}/catalog`, {
-      headers: { Accept: 'application/json' }, signal: controller.signal, cache: 'no-store',
-    });
-    const raw = await response.text();
-    let data;
-    try { data = raw ? JSON.parse(raw) : null; } catch { throw new Error('Vihana catalogue API returned invalid JSON.'); }
-    if (!response.ok) throw new Error(data?.detail || `Catalogue request failed (${response.status}).`);
-    if (!data || !Array.isArray(data.products) || !Array.isArray(data.categories)) {
-      throw new Error('Vihana catalogue response is missing products[] or categories[].');
-    }
-    setCatalog(data);
-    return true;
-  } catch (error) {
-    console.error('Could not load Vihana catalogue:', error);
-    return false;
-  } finally { clearTimeout(timer); }
+  const [categories, products] = await Promise.all([
+    api('/categories', { timeoutMs }),
+    api('/products', { timeoutMs }),
+  ]);
+  if (!Array.isArray(products) || !Array.isArray(categories)) {
+    throw new Error('Vihana catalogue response is missing products[] or categories[].');
+  }
+  setCatalog({ products, categories });
 }
 
 export async function getProductGallery(productId) {
-  if (!productId) return [];
-  try {
-    const response = await fetch(`${CRM.apiUrl}/products/${encodeURIComponent(productId)}/gallery`, { headers: { Accept: 'application/json' } });
-    if (!response.ok) return [];
-    const data = await response.json();
-    return (Array.isArray(data?.images) ? data.images : [])
-      .map((item) => imageUrl(typeof item === 'string' ? item : item?.image_url || item?.url))
-      .filter(Boolean);
-  } catch { return []; }
+  const product = getProductById(productId);
+  if (!product) throw new Error('Product not found in the catalogue.');
+  return product.image ? [product.image] : [];
 }
 
 export const getCategories = () => categories;

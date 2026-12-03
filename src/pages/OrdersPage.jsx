@@ -13,6 +13,7 @@ const STATUS_LABEL = {
   pending: 'Awaiting confirmation',
   placed: 'Order placed',
   confirmed: 'Confirmed',
+  backorder: 'Awaiting stock',
   processing: 'Processing',
   packed: 'Packed',
   shipped: 'Shipped',

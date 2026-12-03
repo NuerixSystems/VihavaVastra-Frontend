@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { useUI } from '../context/UIContext';
@@ -12,14 +12,19 @@ export default function PendingCartAdd() {
   const { pendingAdd, setPendingAdd, close } = useUI();
   const { addToCart } = useStore();
   const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    if (!loggedIn || !pendingAdd) return;
+    if (!loggedIn || !pendingAdd || inFlight.current) return;
+    inFlight.current = true;
     setPendingAdd(null); // consume first: it must only ever be added once
-    const result = addToCart(pendingAdd.id, pendingAdd.designId, pendingAdd.qty);
-    close();
-    if (result.ok) navigate(AFTER_ADD_PATH);
+    addToCart(pendingAdd.id, pendingAdd.designId, pendingAdd.qty).then((result) => {
+      close();
+      if (result.ok) navigate(AFTER_ADD_PATH);
+      else setError(result.message || 'Could not add the item to your cart.');
+    }).finally(() => { inFlight.current = false; });
   }, [loggedIn, pendingAdd, setPendingAdd, addToCart, close, navigate]);
 
-  return null;
+  return error ? <p role="alert">{error}</p> : null;
 }

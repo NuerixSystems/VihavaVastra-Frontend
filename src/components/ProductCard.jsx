@@ -1,5 +1,6 @@
 
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import { useStore } from '../context/StoreContext';
 import { useAddToCart } from '../hooks/useAddToCart';
@@ -66,7 +67,7 @@ export default function ProductCard({
   } = useStore();
 
   const addToCart = useAddToCart();
-  const navigate = useNavigate();
+  const [cartError, setCartError] = useState('');
 
   const category = getCategory(product.categorySlug);
 
@@ -95,21 +96,12 @@ export default function ProductCard({
 
 
   // Add to cart with login validation and cart redirection.
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (outOfStock || needsDesign || atMax) return;
 
-    const result = addToCart(product.id);
-
-    // Ask the user to log in if authentication is required.
-    if (result?.reason === 'login-required') {
-      open('login');
-      return;
-    }
-
-    // Redirect only after successful addition.
-    if (result?.ok) {
-      navigate('/cart');
-    }
+    setCartError('');
+    const result = await addToCart(product.id);
+    if (result?.reason === 'server-error') setCartError(result.message);
   };
 
 
@@ -257,6 +249,7 @@ export default function ProductCard({
           )}
 
         </div>
+        {cartError && <p className="field-error" role="alert">{cartError}</p>}
       </div>
 
     </article>
