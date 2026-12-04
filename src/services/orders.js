@@ -36,20 +36,22 @@ const normalizeOrder = (raw = {}) => {
   };
 };
 
-export async function placeOrderRemote({ addressId, notes = '' }) {
-  const response = await api('/orders/', {
+export const getCheckoutStatus = () => api('/checkout-status');
+
+export async function placeOrderRemote({ addressId, requestId, notes = '' }) {
+  const response = await api('/orders', {
     method: 'POST',
-    body: { address_id: Number(addressId), payment_method: 'UPI', notes: notes || null },
+    body: { address_id: Number(addressId), request_id: requestId, notes },
   });
   const order = normalizeOrder(response);
   if (!order.id || order.id === 'undefined') {
     throw new Error('Order was submitted, but the server did not return an order ID. Check My Orders before placing it again.');
   }
-  return { ...order, payment: response?.payment ?? response?.data?.payment ?? null };
+  return { ...order, payment: response?.order?.payment ?? null };
 }
 
 export async function fetchMyOrders() {
-  const response = await api('/orders/');
+  const response = await api('/orders');
   const rows = Array.isArray(response) ? response
     : response?.orders ?? response?.data?.orders ?? response?.items ?? [];
   return (Array.isArray(rows) ? rows : []).map(normalizeOrder).filter((order) => order.id && order.id !== 'undefined');

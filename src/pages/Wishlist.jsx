@@ -23,6 +23,7 @@ export default function Wishlist() {
           <div>
             <h1 className="section-title">Your wishlist</h1>
             {wishlist.length > 0 && <p className="section-sub">{wishlist.length} saved {wishlist.length === 1 ? 'item' : 'items'}</p>}
+            <p className="section-sub">Saved in this browser only; not synced to your account.</p>
           </div>
           {wishlist.length > 0 && BRAND.whatsapp && (
             <a className="btn btn--ghost wishlist-enquire" href={enquiryLink(wishlist)} target="_blank" rel="noopener noreferrer">

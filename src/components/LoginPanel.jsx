@@ -190,7 +190,6 @@ function LoginForm() {
     const { errors, values } = validateAuth(mode, {
       name: form.get('name'),
       email: form.get('email'),
-      phone: form.get('phone') || '',
       password: form.get('password'),
     });
 
@@ -317,14 +316,6 @@ function LoginForm() {
               />
             </label>
 
-            <label>
-              Phone (optional)
-              <input
-                type="tel"
-                name="phone"
-                autoComplete="tel"
-              />
-            </label>
           </>
         )}
 

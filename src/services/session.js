@@ -1,5 +1,7 @@
 // Vihana customer session. CRM admin credentials are never used by the storefront.
-const KEY = 'zara-collections:customer-session:v1';
+const KEY = import.meta.env.VITE_ISOLATED_DEMO === '1'
+  ? 'vihana-vastra:isolated-demo:customer-session:v1'
+  : 'vihana-vastra:customer-session:v1';
 const listeners = new Set();
 const notify = () => listeners.forEach((fn) => fn());
 

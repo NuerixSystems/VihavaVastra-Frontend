@@ -42,7 +42,12 @@ export async function api(path, { method = 'GET', body, headers = {}, timeoutMs 
 
   let data = null;
   const raw = await response.text();
-  try { data = raw ? JSON.parse(raw) : null; } catch { /* non-JSON response */ }
+  if (raw) {
+    try { data = JSON.parse(raw); }
+    catch {
+      if (response.ok) throw new ApiError('The server returned an invalid response.', response.status);
+    }
+  }
   if (!response.ok) {
     const detail = typeof data?.detail === 'string' ? data.detail : null;
     throw new ApiError(detail || `Request failed (${response.status}). Please try again.`, response.status, data?.fields || {});

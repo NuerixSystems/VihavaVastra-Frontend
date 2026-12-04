@@ -6,12 +6,14 @@ import Panel from './Panel';
 import SafeImage from './SafeImage';
 import { TrashIcon } from './Icons';
 import QuantityStepper from './QuantityStepper';
+import { useCheckoutStatus } from '../hooks/useCheckoutStatus';
 import './CartPanel.css';
 
 export default function CartPanel() {
   const { panel, close } = useUI();
-  const { lines, cartTotal, cartCount, maxQty, setQty, removeFromCart } = useStore();
+  const { lines, cartTotal, cartCount, maxQty, setQty, removeFromCart, cartError } = useStore();
   const navigate = useNavigate();
+  const checkout = useCheckoutStatus();
 
   const handlePlaceEnquiry = () => {
     if (!lines.length) return;
@@ -25,6 +27,7 @@ export default function CartPanel() {
   return (
     <Panel open={panel === 'cart'} onClose={close} side="right" label="Shopping cart">
       <h2 className="cart-title">Your cart{cartCount > 0 && <span> ({cartCount})</span>}</h2>
+      {cartError && <p role="alert">{cartError}</p>}
 
       {lines.length === 0 ? (
         <div className="empty">
@@ -55,7 +58,10 @@ export default function CartPanel() {
           </ul>
           <div className="cart-footer">
             <p className="cart-total"><span>Subtotal</span><strong>{formatPrice(cartTotal)}</strong></p>
-            <Link to="/checkout" className="btn" onClick={close}>Checkout</Link>
+            {checkout.available
+              ? <Link to="/checkout" className="btn" onClick={close}>Checkout</Link>
+              : <button type="button" className="btn" disabled>{checkout.loading ? 'Checking checkout…' : 'Checkout unavailable'}</button>}
+            {checkout.error && <p role="alert">{checkout.error}</p>}
             <button type="button" className="btn btn--ghost" onClick={handlePlaceEnquiry}>
               Enquire about this item
             </button>

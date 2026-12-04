@@ -6,15 +6,15 @@ export const logout = clearSession;
 
 function normalizeSession(data) {
   const customer = data?.customer || {};
-  if (!data?.access_token || !customer?.customer_id) {
+  if (!data?.token || customer?.id == null) {
     throw new Error('The server returned an incomplete customer session.');
   }
   return saveSession({
-    token: data.access_token,
+    token: data.token,
     token_type: data.token_type || 'bearer',
     customer: {
-      id: String(customer.customer_id),
-      customer_id: Number(customer.customer_id),
+      id: String(customer.id),
+      customer_id: Number(customer.id),
       name: customer.name || '',
       email: customer.email || '',
       phone: customer.phone || '',
@@ -22,10 +22,10 @@ function normalizeSession(data) {
   });
 }
 
-export const signup = async ({ name, email, phone = '', password }) =>
-  normalizeSession(await api('/auth/register', {
+export const signup = async ({ name, email, password }) =>
+  normalizeSession(await api('/auth/signup', {
     method: 'POST',
-    body: { name: name.trim(), email: email.trim().toLowerCase(), phone: phone.trim() || null, password },
+    body: { name: name.trim(), email: email.trim().toLowerCase(), password },
   }));
 
 export const login = async ({ email, password }) =>
@@ -36,7 +36,7 @@ export const login = async ({ email, password }) =>
 
 export async function fetchProfile() {
   const customer = await api('/auth/me');
-  return { ...customer, id: String(customer.customer_id) };
+  return { ...customer, id: String(customer.id) };
 }
 
 export async function updateProfile({ name, phone }) {

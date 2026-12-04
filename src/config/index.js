@@ -21,15 +21,15 @@ export const UPI = {
 
 export const CRM = {
   tenantId: 55,
-  apiUrl: (import.meta.env.VITE_CRM_API_URL || 'http://127.0.0.1:8000/api/vihana').trim().replace(/\/+$/, ''),
-  mediaUrl: (import.meta.env.VITE_MEDIA_BASE || 'http://127.0.0.1:8000').trim().replace(/\/+$/, ''),
+  apiUrl: (import.meta.env.VITE_CRM_API_URL || '/api/stores/vihana').trim().replace(/\/+$/, ''),
+  mediaUrl: (import.meta.env.VITE_MEDIA_BASE || '').trim().replace(/\/+$/, ''),
 };
 
 export const GOOGLE_CLIENT_ID = '';
 
 export const EXCLUDED_CATEGORY_SLUGS = [];
 export const HIDDEN_TAGS = [];
-export const CART = { maxQtyPerLine: 100 };
+export const CART = { maxQtyPerLine: 10 };
 
 export const NAV_LINKS = [
   { key: 'home', label: 'Home', to: '/' },

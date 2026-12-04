@@ -4,18 +4,21 @@ import SafeImage from '../components/SafeImage';
 import { TrashIcon } from '../components/Icons';
 import { useStore } from '../context/StoreContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useCheckoutStatus } from '../hooks/useCheckoutStatus';
 import { formatPrice } from '../utils/format';
 import './CartPage.css';
 
 export default function CartPage() {
-  const { lines, cartTotal, cartCount, maxQty, setQty, removeFromCart } = useStore();
+  const { lines, cartTotal, cartCount, maxQty, setQty, removeFromCart, cartError } = useStore();
   const navigate = useNavigate();
+  const checkout = useCheckoutStatus();
   useDocumentTitle('Your cart');
 
   if (!lines.length) {
     return (
       <div className="container">
         <div className="empty">
+          {cartError && <p role="alert">{cartError}</p>}
           <h1 style={{ fontSize: '2rem' }}>Your cart is empty</h1>
           <p>Pick a category and add something you love.</p>
           <p className="empty-actions">
@@ -38,6 +41,7 @@ export default function CartPage() {
   return (
     <div className="container">
       <section className="section">
+        {cartError && <p role="alert">{cartError}</p>}
         <div className="section-head"><h1 className="section-title">Your cart <span className="muted">({cartCount})</span></h1></div>
         <div className="cart-layout">
           <ul className="cart-page-lines">
@@ -69,7 +73,10 @@ export default function CartPage() {
             <h2>Order summary</h2>
             <p className="summary-row"><span>Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span><strong>{formatPrice(cartTotal)}</strong></p>
             <p className="summary-row summary-total"><span>Total</span><strong>{formatPrice(cartTotal)}</strong></p>
-            <Link to="/checkout" className="btn">Proceed to checkout</Link>
+            {checkout.available
+              ? <Link to="/checkout" className="btn">Proceed to checkout</Link>
+              : <button type="button" className="btn" disabled>{checkout.loading ? 'Checking checkout…' : 'Checkout unavailable'}</button>}
+            {!checkout.available && <p className="muted">{checkout.error || 'Ordering and payment are not available yet.'}</p>}
             <button type="button" className="btn btn--ghost" onClick={handlePlaceEnquiry}>
               Enquire about this item
             </button>

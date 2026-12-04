@@ -73,6 +73,10 @@ export default function App() {
   return (
     <>
       <RouteEffects />
+      {import.meta.env.VITE_ISOLATED_DEMO === '1' &&
+        <p role="status" style={{ background: '#8b0000', color: 'white', padding: '12px', textAlign: 'center', margin: 0 }}>
+          ISOLATED TEST ONLY — Do not make real payments. Orders and stock are test data.
+        </p>}
       <Header />
       <main>
         <Page>

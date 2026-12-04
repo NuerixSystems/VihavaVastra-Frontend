@@ -17,7 +17,7 @@ const normalize = (row) => ({
 
 export async function fetchProductReviews(productId, { page = 1 } = {}) {
   const offset = (page - 1) * PAGE_SIZE;
-  const data = await api(`/products/${Number(productId)}/reviews?limit=${PAGE_SIZE}&offset=${offset}`);
+  const data = await api(`/products/${encodeURIComponent(String(productId))}/reviews?limit=${PAGE_SIZE}&offset=${offset}`);
   const rows = Array.isArray(data?.reviews) ? data.reviews : [];
   const count = Number(data?.total_reviews || 0);
   const average = Number(data?.average_rating || 0);
@@ -30,7 +30,7 @@ export async function fetchProductReviews(productId, { page = 1 } = {}) {
 }
 
 export async function submitProductReview(productId, { rating, title, body }) {
-  const data = await api(`/products/${Number(productId)}/reviews`, {
+  const data = await api(`/products/${encodeURIComponent(String(productId))}/reviews`, {
     method: 'POST',
     body: { rating: Number(rating), review_title: title || null, review_text: body || null },
   });

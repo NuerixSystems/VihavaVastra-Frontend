@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { CART } from '../config';
 import { apiEnabled } from '../services/api';
 import { getProductById } from '../services/catalog';
@@ -10,11 +10,13 @@ import {
   serverUpdateItem,
   serverClearCart,
 } from '../services/cart';
-import { fetchWishlist, addWishlistItem, removeWishlistItem } from '../services/wishlist';
 import { initialState, lineKey, reducer, sanitizeSaved } from './cartReducer';
 
-const STORAGE_KEY = 'zara-collections:store:v1';
-const WISHLIST_STORAGE_KEY = 'zara-collections:wishlist:v1';
+const storagePrefix = import.meta.env.VITE_ISOLATED_DEMO === '1'
+  ? 'vihana-vastra:isolated-demo'
+  : 'vihana-vastra';
+const STORAGE_KEY = `${storagePrefix}:store:v1`;
+const WISHLIST_STORAGE_KEY = `${storagePrefix}:wishlist:v1`;
 
 function getWishlistStorageKey() {
   const customer = getSession()?.customer;
@@ -51,8 +53,21 @@ export function StoreProvider({ children }) {
   // ---- ALL HOOKS FIRST (Rules of Hooks) ----
   const [state, dispatch] = useReducer(reducer, undefined, load);
   const [serverCart, setServerCart] = useState(null);
+  const [cartError, setCartError] = useState('');
   const [busy, setBusy] = useState(false);
   const [sessionKey, setSessionKey] = useState(0);
+  const cartRevision = useRef(0);
+  const mutationInFlight = useRef(false);
+  const busyRequests = useRef(0);
+
+  const beginBusy = () => {
+    busyRequests.current += 1;
+    setBusy(true);
+  };
+  const endBusy = () => {
+    busyRequests.current -= 1;
+    setBusy(busyRequests.current > 0);
+  };
 
   // Persist guest state to localStorage.
   useEffect(() => {
@@ -72,24 +87,31 @@ export function StoreProvider({ children }) {
         if (!cancelled) setServerCart(null);
         return;
       }
+      const token = getToken();
+      const revision = cartRevision.current;
       try {
-        if (!cancelled) setBusy(true);
+        beginBusy();
         const cart = await fetchServerCart();
-        console.log('[Store] server cart fetched:', cart);
-        if (!cancelled) setServerCart(cart);
+        if (!cancelled && token === getToken() && revision === cartRevision.current) {
+          setServerCart(cart);
+          setCartError('');
+        }
       } catch (err) {
-        console.error('[Store] fetch failed:', err);
+        if (!cancelled && token === getToken() && revision === cartRevision.current) {
+          setCartError(err.message || 'Could not load your cart.');
+        }
       } finally {
-        if (!cancelled) setBusy(false);
+        endBusy();
       }
     };
 
     loadServerCart();
 
     const unsub = subscribeSession(() => {
+      cartRevision.current += 1;
+      setServerCart(null);
       // Logout UX: wipe in-memory cart immediately.
       if (!getToken()) {
-        setServerCart(null);
         dispatch({ type: 'cart/clear' });
       }
       dispatch({ type: 'wishlist/set', wishlist: [] });
@@ -103,33 +125,9 @@ export function StoreProvider({ children }) {
     };
   }, [sessionKey]);
 
-  // Load the authenticated customer's Vihana wishlist from the backend.
   useEffect(() => {
-    let cancelled = false;
-    const loadRemoteWishlist = async () => {
-      if (!getToken()) {
-        const wishlistKey = getWishlistStorageKey();
-        if (wishlistKey) dispatch({ type: 'wishlist/set', wishlist: loadWishlist(wishlistKey) });
-        return;
-      }
-      try {
-        const data = await fetchWishlist();
-        const remoteIds = (data?.wishlist || []).map((item) => String(item.product_id));
-        const localKey = getWishlistStorageKey();
-        const localIds = loadWishlist(localKey);
-        const merged = [...new Set([...remoteIds, ...localIds])];
-        if (localKey) {
-          try { localStorage.setItem(localKey, JSON.stringify(merged)); } catch { /* ignore */ }
-        }
-        if (!cancelled) dispatch({ type: 'wishlist/set', wishlist: merged });
-      } catch (error) {
-        console.error('[Vihana] Could not load remote wishlist; keeping locally saved items:', error);
-        const localKey = getWishlistStorageKey();
-        if (!cancelled && localKey) dispatch({ type: 'wishlist/set', wishlist: loadWishlist(localKey) });
-      }
-    };
-    loadRemoteWishlist();
-    return () => { cancelled = true; };
+    const key = getWishlistStorageKey();
+    if (key) dispatch({ type: 'wishlist/set', wishlist: loadWishlist(key) });
   }, [sessionKey]);
 
   const isLoggedIn = useMemo(() => Boolean(getSession()), [sessionKey]);
@@ -170,7 +168,7 @@ export function StoreProvider({ children }) {
           qty: item.qty ?? item.quantity ?? 1,
         }];
       });
-    } else {
+    } else if (!isLoggedIn) {
       lines = state.cart.flatMap((l) => {
         const product = getProductById(l.id);
         if (!product) return [];
@@ -195,9 +193,20 @@ export function StoreProvider({ children }) {
 
     // ---- Actions ----
 
-    const addToCart = (id, designId = null, qty = 1) => {
+    const beginMutation = () => {
+      if (mutationInFlight.current) return false;
+      mutationInFlight.current = true;
+      cartRevision.current += 1;
+      return true;
+    };
+    const finishMutation = () => {
+      cartRevision.current += 1;
+      mutationInFlight.current = false;
+    };
+
+    const addToCart = async (id, designId = null, qty = 1) => {
       const product = getProductById(id);
-      if (!product) return { ok: false, reason: 'not-found' };
+      if (!product) return { ok: false, reason: 'not-found', message: 'This product is no longer available. Please refresh the page.' };
       const wantsDesign = product.designs.length > 0;
       if (wantsDesign && !product.designs.some((d) => d.id === designId)) {
         return { ok: false, reason: 'design-required' };
@@ -206,16 +215,28 @@ export function StoreProvider({ children }) {
 
       const finalDesignId = wantsDesign ? designId : null;
       if (qtyOf(id, finalDesignId) >= CART.maxQtyPerLine) {
-        return { ok: false, reason: 'max-qty' };
+        return { ok: false, reason: 'max-qty', message: 'This item is already at the maximum quantity in your cart.' };
       }
 
       if (apiEnabled() && getToken()) {
-        setBusy(true);
-        serverAddItem({ productId: id, designId: finalDesignId, qty })
-          .then((cart) => setServerCart(cart))
-          .catch((err) => console.error('[Store] add failed:', err))
-          .finally(() => setBusy(false));
-        return { ok: true };
+        if (!beginMutation()) return { ok: false, reason: 'busy', message: 'Your cart is updating. Please try again.' };
+        const token = getToken();
+        beginBusy();
+        try {
+          const cart = await serverAddItem({ productId: id, designId: finalDesignId, qty });
+          if (token !== getToken()) return { ok: false, reason: 'session-changed', message: 'Your session changed. Please try again.' };
+          setServerCart(cart);
+          setCartError('');
+          return { ok: true };
+        } catch (err) {
+          if (token !== getToken()) return { ok: false, reason: 'session-changed', message: 'Your session changed. Please try again.' };
+          const message = err.message || 'Could not add this item to your cart.';
+          setCartError(message);
+          return { ok: false, reason: 'server-error', message };
+        } finally {
+          finishMutation();
+          endBusy();
+        }
       }
 
       dispatch({ type: 'cart/add', id, designId: finalDesignId, qty });
@@ -226,14 +247,16 @@ export function StoreProvider({ children }) {
       const line = lines.find((l) => l.key === key);
       if (!line) return;
       if (isLoggedIn && line.serverId != null) {
-        setBusy(true);
+        if (!beginMutation()) { setCartError('Your cart is updating. Please try again.'); return; }
+        const token = getToken();
+        beginBusy();
         const call = qty < 1
           ? serverRemoveItem(line.serverId)
           : serverUpdateItem(line.serverId, qty);
         call
-          .then((cart) => setServerCart(cart))
-          .catch((err) => console.error('[Store] setQty failed:', err))
-          .finally(() => setBusy(false));
+          .then((cart) => { if (token === getToken()) { setServerCart(cart); setCartError(''); } })
+          .catch((err) => { if (token === getToken()) setCartError(err.message || 'Could not update your cart.'); })
+          .finally(() => { finishMutation(); endBusy(); });
         return;
       }
       dispatch({ type: 'cart/setQty', key, qty });
@@ -243,23 +266,45 @@ export function StoreProvider({ children }) {
       const line = lines.find((l) => l.key === key);
       if (!line) return;
       if (isLoggedIn && line.serverId != null) {
-        setBusy(true);
+        if (!beginMutation()) { setCartError('Your cart is updating. Please try again.'); return; }
+        const token = getToken();
+        beginBusy();
         serverRemoveItem(line.serverId)
-          .then((cart) => setServerCart(cart))
-          .catch((err) => console.error('[Store] remove failed:', err))
-          .finally(() => setBusy(false));
+          .then((cart) => { if (token === getToken()) { setServerCart(cart); setCartError(''); } })
+          .catch((err) => { if (token === getToken()) setCartError(err.message || 'Could not update your cart.'); })
+          .finally(() => { finishMutation(); endBusy(); });
         return;
       }
       dispatch({ type: 'cart/remove', key });
     };
 
     const clearCart = () => {
-      dispatch({ type: 'cart/clear' });
       if (getToken()) {
-        serverClearCart().then(() => setServerCart(null))
-          .catch((error) => console.error('[Vihana] clear cart failed:', error));
+        if (!beginMutation()) { setCartError('Your cart is updating. Please try again.'); return; }
+        const token = getToken();
+        beginBusy();
+        serverClearCart().then(() => { if (token === getToken()) { setServerCart({ items: [] }); setCartError(''); } })
+          .catch((error) => { if (token === getToken()) setCartError(error.message || 'Could not clear your cart.'); })
+          .finally(() => { finishMutation(); endBusy(); });
       } else {
+        dispatch({ type: 'cart/clear' });
         setServerCart(null);
+      }
+    };
+
+    const refreshCart = async () => {
+      const token = getToken();
+      const revision = ++cartRevision.current;
+      try {
+        const cart = await fetchServerCart();
+        if (token === getToken() && revision === cartRevision.current) {
+          setServerCart(cart);
+          setCartError('');
+        }
+      } catch (error) {
+        if (token === getToken() && revision === cartRevision.current) {
+          setCartError(error.message || 'Could not refresh your cart.');
+        }
       }
     };
 
@@ -269,18 +314,10 @@ export function StoreProvider({ children }) {
       const nextWishlist = exists
         ? state.wishlist.filter((savedId) => savedId !== productId)
         : [...state.wishlist, productId];
-      // Update immediately and persist locally so wishlist works even if the API is unavailable.
       dispatch({ type: 'wishlist/set', wishlist: nextWishlist });
       const wishlistKey = getWishlistStorageKey();
       if (wishlistKey) {
         try { localStorage.setItem(wishlistKey, JSON.stringify(nextWishlist)); } catch { /* ignore */ }
-      }
-      if (getToken()) {
-        const request = exists ? removeWishlistItem(productId) : addWishlistItem(productId);
-        request.catch((error) => {
-          // Keep the customer's local selection; remote sync can be retried on next visit.
-          console.error('[Vihana] remote wishlist sync failed; local wishlist retained:', error);
-        });
       }
     };
 
@@ -295,15 +332,17 @@ export function StoreProvider({ children }) {
       wishlistCount: wishlistProducts.length,
       maxQty: CART.maxQtyPerLine,
       busy,
+      cartError,
       isWishlisted: (id) => state.wishlist.includes(String(id)),
       isAtMax: (id, designId = null) => qtyOf(id, designId) >= CART.maxQtyPerLine,
       addToCart,
       setQty,
       removeFromCart,
       clearCart,
+      refreshCart,
       toggleWishlist,
     };
-  }, [state, serverCart, busy, isLoggedIn, sessionKey]);
+  }, [state, serverCart, busy, cartError, isLoggedIn, sessionKey]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

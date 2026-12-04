@@ -7,10 +7,18 @@ import { hydrateCatalog } from '../services/catalog';
 // Plain markup (no router/store) because it renders above them.
 export default function CatalogGate({ children }) {
   const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setStatus('loading');
-    setStatus((await hydrateCatalog()) ? 'ready' : 'error');
+    setError('');
+    try {
+      await hydrateCatalog();
+      setStatus('ready');
+    } catch (err) {
+      setError(err.message || 'Could not load the catalogue.');
+      setStatus('error');
+    }
   }, []);
 
   useEffect(() => {
@@ -28,7 +36,7 @@ export default function CatalogGate({ children }) {
             <h1 style={{ fontSize: '2rem' }}>We couldn’t load the shop</h1>
             <p>
               {CRM.apiUrl
-                ? 'The shop’s server isn’t responding. Check your connection and try again.'
+                ? error
                 : 'The backend address isn’t configured (set VITE_CRM_API_URL).'}
             </p>
             <button type="button" className="btn" onClick={load}>Try again</button>
