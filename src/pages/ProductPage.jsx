@@ -302,9 +302,13 @@ function ProductDetails({ product }) {
       return;
     }
 
+<<<<<<< HEAD
     if (!result.ok && result.reason !== 'login-required' && result.reason !== 'design-required') {
       setCartError(result.message || 'Could not add this item to your cart.');
     }
+=======
+    if (result?.reason === 'server-error') setCartError(result.message);
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
   };
 
   return (

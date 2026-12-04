@@ -92,14 +92,24 @@ export function StoreProvider({ children }) {
       try {
         beginBusy();
         const cart = await fetchServerCart();
+<<<<<<< HEAD
         if (!cancelled && token === getToken() && revision === cartRevision.current) {
+=======
+        console.log('[Store] server cart fetched:', cart);
+        if (!cancelled) {
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
           setServerCart(cart);
           setCartError('');
         }
       } catch (err) {
+<<<<<<< HEAD
         if (!cancelled && token === getToken() && revision === cartRevision.current) {
           setCartError(err.message || 'Could not load your cart.');
         }
+=======
+        console.error('[Store] fetch failed:', err);
+        if (!cancelled) setCartError(err.message || 'Could not load your cart.');
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
       } finally {
         endBusy();
       }
@@ -193,6 +203,7 @@ export function StoreProvider({ children }) {
 
     // ---- Actions ----
 
+<<<<<<< HEAD
     const beginMutation = () => {
       if (mutationInFlight.current) return false;
       mutationInFlight.current = true;
@@ -204,6 +215,8 @@ export function StoreProvider({ children }) {
       mutationInFlight.current = false;
     };
 
+=======
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
     const addToCart = async (id, designId = null, qty = 1) => {
       const product = getProductById(id);
       if (!product) return { ok: false, reason: 'not-found', message: 'This product is no longer available. Please refresh the page.' };
@@ -219,23 +232,36 @@ export function StoreProvider({ children }) {
       }
 
       if (apiEnabled() && getToken()) {
+<<<<<<< HEAD
         if (!beginMutation()) return { ok: false, reason: 'busy', message: 'Your cart is updating. Please try again.' };
         const token = getToken();
         beginBusy();
         try {
           const cart = await serverAddItem({ productId: id, designId: finalDesignId, qty });
           if (token !== getToken()) return { ok: false, reason: 'session-changed', message: 'Your session changed. Please try again.' };
+=======
+        setBusy(true);
+        try {
+          const cart = await serverAddItem({ productId: id, designId: finalDesignId, qty });
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
           setServerCart(cart);
           setCartError('');
           return { ok: true };
         } catch (err) {
+<<<<<<< HEAD
           if (token !== getToken()) return { ok: false, reason: 'session-changed', message: 'Your session changed. Please try again.' };
+=======
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
           const message = err.message || 'Could not add this item to your cart.';
           setCartError(message);
           return { ok: false, reason: 'server-error', message };
         } finally {
+<<<<<<< HEAD
           finishMutation();
           endBusy();
+=======
+          setBusy(false);
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
         }
       }
 
@@ -254,9 +280,15 @@ export function StoreProvider({ children }) {
           ? serverRemoveItem(line.serverId)
           : serverUpdateItem(line.serverId, qty);
         call
+<<<<<<< HEAD
           .then((cart) => { if (token === getToken()) { setServerCart(cart); setCartError(''); } })
           .catch((err) => { if (token === getToken()) setCartError(err.message || 'Could not update your cart.'); })
           .finally(() => { finishMutation(); endBusy(); });
+=======
+          .then((cart) => { setServerCart(cart); setCartError(''); })
+          .catch((err) => setCartError(err.message || 'Could not update your cart.'))
+          .finally(() => setBusy(false));
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
         return;
       }
       dispatch({ type: 'cart/setQty', key, qty });
@@ -270,9 +302,15 @@ export function StoreProvider({ children }) {
         const token = getToken();
         beginBusy();
         serverRemoveItem(line.serverId)
+<<<<<<< HEAD
           .then((cart) => { if (token === getToken()) { setServerCart(cart); setCartError(''); } })
           .catch((err) => { if (token === getToken()) setCartError(err.message || 'Could not update your cart.'); })
           .finally(() => { finishMutation(); endBusy(); });
+=======
+          .then((cart) => { setServerCart(cart); setCartError(''); })
+          .catch((err) => setCartError(err.message || 'Could not update your cart.'))
+          .finally(() => setBusy(false));
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
         return;
       }
       dispatch({ type: 'cart/remove', key });
@@ -280,12 +318,17 @@ export function StoreProvider({ children }) {
 
     const clearCart = () => {
       if (getToken()) {
+<<<<<<< HEAD
         if (!beginMutation()) { setCartError('Your cart is updating. Please try again.'); return; }
         const token = getToken();
         beginBusy();
         serverClearCart().then(() => { if (token === getToken()) { setServerCart({ items: [] }); setCartError(''); } })
           .catch((error) => { if (token === getToken()) setCartError(error.message || 'Could not clear your cart.'); })
           .finally(() => { finishMutation(); endBusy(); });
+=======
+        serverClearCart().then(() => { setServerCart({ items: [] }); setCartError(''); })
+          .catch((error) => setCartError(error.message || 'Could not clear your cart.'));
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
       } else {
         dispatch({ type: 'cart/clear' });
         setServerCart(null);
@@ -293,6 +336,7 @@ export function StoreProvider({ children }) {
     };
 
     const refreshCart = async () => {
+<<<<<<< HEAD
       const token = getToken();
       const revision = ++cartRevision.current;
       try {
@@ -305,6 +349,13 @@ export function StoreProvider({ children }) {
         if (token === getToken() && revision === cartRevision.current) {
           setCartError(error.message || 'Could not refresh your cart.');
         }
+=======
+      try {
+        setServerCart(await fetchServerCart());
+        setCartError('');
+      } catch (error) {
+        setCartError(error.message || 'Could not refresh your cart.');
+>>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
       }
     };
 
