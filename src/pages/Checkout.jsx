@@ -100,7 +100,7 @@ export default function Checkout() {
   };
 
   if (checkout.loading) return <div className="container"><div className="empty"><p>Checking checkout availability…</p></div></div>;
-  if (!checkout.available) return <div className="container"><div className="empty"><h1>Checkout unavailable</h1><p>{checkout.error || 'Ordering and payment are not available yet.'}</p></div></div>;
+  if (!checkout.available) return <div className="container"><div className="empty"><h1>Checkout</h1><p>{checkout.error || 'Ordering and payment are not available yet.'}</p></div></div>;
   if (loading) return <div className="container"><div className="empty"><p>Loading checkout…</p></div></div>;
   if (!getSession()) return <div className="container"><div className="empty"><h1>Login required</h1><p>Please log in to continue checkout.</p><button className="btn" onClick={() => open('login')}>Login</button></div></div>;
 
