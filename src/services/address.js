@@ -1,5 +1,6 @@
 import { api } from './api';
 import { getSession } from './session';
+import { normalizeIndianMobile } from '../utils/checkout';
 
 const unwrap = (value) => value?.address ?? value?.data?.address ?? value?.data ?? value;
 const normalize = (raw = {}) => {
@@ -25,15 +26,20 @@ const listFrom = (r) => {
   }
   return [];
 };
-const payload = (d) => ({
-  name: d.name,
-  phone: d.phone,
-  email: d.email || getSession()?.customer?.email,
-  addressLine: [d.addressLine, d.addressLine2].filter(Boolean).join(', '),
-  city: d.city, state: d.state,
-  pincode: d.pincode,
-  isDefault: Boolean(d.isDefault),
-});
+const payload = (d) => {
+  const compactPhone = String(d.phone ?? '').replace(/[\s\u00a0-]/g, '');
+  const phone = normalizeIndianMobile(compactPhone.replace(/^0(?=[6-9]\d{9}$)/, ''));
+  if (!phone) throw new Error('Enter a valid 10-digit mobile number. You can include +91 or a leading 0.');
+  return {
+    name: d.name,
+    phone,
+    email: d.email || getSession()?.customer?.email,
+    addressLine: [d.addressLine, d.addressLine2].filter(Boolean).join(', '),
+    city: d.city, state: d.state,
+    pincode: d.pincode,
+    isDefault: Boolean(d.isDefault),
+  };
+};
 export const getAddresses = async () => listFrom(await api('/addresses')).map(normalize).filter((a) => a.id != null);
 export const createAddress = async (data) => {
   const response = await api('/addresses', { method: 'POST', body: payload(data) });

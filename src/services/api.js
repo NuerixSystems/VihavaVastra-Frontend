@@ -49,7 +49,12 @@ export async function api(path, { method = 'GET', body, headers = {}, timeoutMs 
     }
   }
   if (!response.ok) {
-    const detail = typeof data?.detail === 'string' ? data.detail : null;
+    const validation = Array.isArray(data?.detail)
+      ? data.detail.find((item) => typeof item?.msg === 'string')
+      : null;
+    const detail = typeof data?.detail === 'string'
+      ? data.detail
+      : validation?.msg.replace(/^Value error,\s*/, '');
     throw new ApiError(detail || `Request failed (${response.status}). Please try again.`, response.status, data?.fields || {});
   }
   return data;

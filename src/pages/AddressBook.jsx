@@ -123,7 +123,6 @@ export default function AddressBook() {
     try {
       const addressData = {
         ...form,
-        email: undefined,
         isDefault: Boolean(form.isDefault),
       };
       if (editingId) await updateAddress(editingId, addressData);

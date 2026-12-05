@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import { useEffect, useRef, useState } from 'react';
-=======
-import { useState } from 'react';
->>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
 import { QRCodeSVG } from 'qrcode.react';
 import { submitOrderUtr } from '../services/orders';
 import { formatPrice } from '../utils/format';
@@ -12,7 +8,6 @@ export default function UpiPayment({ order, onSubmitted }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState(false);
-<<<<<<< HEAD
   const [previewUpiId, setPreviewUpiId] = useState('');
   const [previewQr, setPreviewQr] = useState('');
   const [previewError, setPreviewError] = useState('');
@@ -44,11 +39,6 @@ export default function UpiPayment({ order, onSubmitted }) {
     reader.onerror = () => setPreviewError('Could not read the selected image.');
     reader.readAsDataURL(file);
   };
-=======
-  const payment = order.payment;
-  const reference = order.utrId;
-  const isDemo = import.meta.env.VITE_ISOLATED_DEMO === '1';
->>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
 
   if (reference && !editing) {
     return <><p role="status">Reference {reference} submitted. The store will verify your payment.</p>
@@ -87,7 +77,6 @@ export default function UpiPayment({ order, onSubmitted }) {
         {isDemo ? <>
           <p role="alert">TEST ONLY: Do not pay or scan with a payment app. Enter a sample UTR below.</p>
           <QRCodeSVG value={`TEST ONLY - NO PAYMENT - ${order.number}`} size={220} title="Test QR code (not a payment)" />
-<<<<<<< HEAD
           {isLocalDemo && <details>
             <summary>Preview my UPI ID and QR locally</summary>
             <p role="alert">Preview only: your real QR can receive payment. Do not scan or pay. These details are not saved or sent to the server.</p>
@@ -101,8 +90,6 @@ export default function UpiPayment({ order, onSubmitted }) {
             {previewUpiId && <p>Preview UPI ID: {previewUpiId}</p>}
             {previewQr && <img className="checkout-qr-image" src={previewQr} alt="Local UPI QR preview — do not scan or pay" />}
           </details>}
-=======
->>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
         </> : <>
         {payment.qr_image_url
           ? <img className="checkout-qr-image" src={payment.qr_image_url} alt="Store UPI QR code" />

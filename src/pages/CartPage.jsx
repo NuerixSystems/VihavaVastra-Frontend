@@ -75,7 +75,7 @@ export default function CartPage() {
             <p className="summary-row summary-total"><span>Total</span><strong>{formatPrice(cartTotal)}</strong></p>
             {checkout.available
               ? <Link to="/checkout" className="btn">Proceed to checkout</Link>
-              : <button type="button" className="btn" disabled>{checkout.loading ? 'Checking checkout…' : 'Checkout unavailable'}</button>}
+              : <button type="button" className="btn">{checkout.loading ? 'Checking checkout…' : 'Checkout unavailable'}</button>}
             {!checkout.available && <p className="muted">{checkout.error || 'Ordering and payment are not available yet.'}</p>}
             <button type="button" className="btn btn--ghost" onClick={handlePlaceEnquiry}>
               Enquire about this item

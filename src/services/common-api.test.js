@@ -70,6 +70,41 @@ describe('common e-commerce API', () => {
     expect(JSON.parse(fetch.mock.calls[3][1].body).email).toBe('test@example.com');
   });
 
+  it.each(['09876543210', '0 98765-43210', '+91 98765 43210', '9876543210'])(
+    'normalizes Indian mobile %s when saving an address', async (phone) => {
+      const fetch = vi.fn(async () => json({
+        id: 7, name: 'Test', phone: '9876543210', addressLine: 'Street',
+        city: 'Chennai', state: 'TN', pincode: '600001',
+      }));
+      vi.stubGlobal('fetch', fetch);
+      await createAddress({
+        name: 'Test', phone, email: 'test@example.com', addressLine: 'Street',
+        city: 'Chennai', state: 'TN', pincode: '600001',
+      });
+      expect(JSON.parse(fetch.mock.calls[0][1].body).phone).toBe('9876543210');
+    },
+  );
+
+  it('rejects invalid mobile numbers before sending an address', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    await expect(createAddress({ phone: '01234' })).rejects.toThrow('Enter a valid 10-digit mobile number.');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('reports the server validation message without displaying the submitted input', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ detail: [{
+      loc: ['body', 'pincode'], msg: 'Value error, Enter a valid 6-digit PIN code.',
+      input: 'private input',
+    }] }, 422)));
+    const error = await createAddress({
+      name: 'Test', phone: '9876543210', email: 'test@example.com', addressLine: 'Street',
+      city: 'Chennai', state: 'TN', pincode: 'bad',
+    }).catch((err) => err);
+    expect(error.message).toBe('Enter a valid 6-digit PIN code.');
+    expect(error.message).not.toContain('private input');
+  });
+
   it('sends an idempotency key and preserves tenant payment details from an order', async () => {
     const fetch = vi.fn(async () => json({ order: {
       id: 'EC123', total: 1200, status: 'Pending', payment_status: 'pending', items: [],

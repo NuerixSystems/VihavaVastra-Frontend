@@ -9,6 +9,9 @@ build/
 .env
 .env.local
 .env.production
+.env
 
 # Logs
 npm-debug.log*
+
+.env

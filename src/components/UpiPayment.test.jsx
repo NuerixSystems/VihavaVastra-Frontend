@@ -34,16 +34,11 @@ describe('manual UPI payment', () => {
   it('prevents real payment links and renders a non-payment QR in isolated demo mode', () => {
     vi.stubEnv('VITE_ISOLATED_DEMO', '1');
     render(<UpiPayment order={order} onSubmitted={vi.fn()} />);
-<<<<<<< HEAD
     expect(screen.getByText('TEST ONLY: Do not pay or scan with a payment app. Enter a sample UTR below.')).not.toBeNull();
-=======
-    expect(screen.getByRole('alert').textContent).toContain('Do not pay');
->>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
     expect(screen.getByTitle('Test QR code (not a payment)')).not.toBeNull();
     expect(screen.queryByText('Pay with UPI app')).toBeNull();
     expect(screen.queryByText('store@bank', { exact: false })).toBeNull();
   });
-<<<<<<< HEAD
 
   it('previews a local QR without sending UPI details to the server', async () => {
     vi.stubEnv('VITE_ISOLATED_DEMO', '1');
@@ -66,6 +61,4 @@ describe('manual UPI payment', () => {
     expect(screen.getByText('Select a PNG, JPEG or WebP image up to 2 MB.')).not.toBeNull();
     expect(screen.queryByAltText('Local UPI QR preview — do not scan or pay')).toBeNull();
   });
-=======
->>>>>>> 8bbe082a2694593601dfecfebfe38aeab194d60c
 });
