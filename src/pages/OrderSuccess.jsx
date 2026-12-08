@@ -42,7 +42,7 @@ export default function OrderSuccess() {
           </ul>
           <p className="summary-row summary-total"><span>Total</span><strong>{formatPrice(order.total)}</strong></p>
           {order.paymentMethod === 'UPI' && order.paymentStatus === 'pending' && (
-            <UpiPayment order={order} onSubmitted={(value) => setOrder((old) => ({ ...old, utrId: value }))} />
+            <UpiPayment order={order} onSubmitted={(value) => setOrder((old) => ({ ...old, utrId: value, payment_verification_status: 'pending' }))} />
           )}
         </div>
         <Link to="/orders" className="btn">View my orders</Link>

@@ -18,10 +18,10 @@ vi.mock('../hooks/useCheckoutStatus', () => ({ useCheckoutStatus: () => ({ avail
 vi.mock('../hooks/useIsLoggedIn', () => ({ useIsLoggedIn: () => true }));
 vi.mock('../services/auth', () => ({ getSession: () => ({ customer: { id: 1 } }) }));
 vi.mock('../services/address', () => ({
-  getAddresses: async () => [{ id: 7, name: 'Test', addressLine: 'Street', city: 'Chennai', isDefault: true }],
+  getAddresses: async () => [{ id: 7, name: 'Test', addressLine: 'Street', city: 'Chennai', state: 'Tamil Nadu', pincode: '600001', isDefault: true }],
   createAddress: vi.fn(),
 }));
-vi.mock('../services/orders', () => ({ placeOrderRemote: mocks.placeOrder, submitOrderUtr: vi.fn() }));
+vi.mock('../services/orders', () => ({ placeOrderRemote: mocks.placeOrder, submitOrderUtr: vi.fn(), getShippingQuote: vi.fn().mockResolvedValue({ shipping_amount: 100 }) }));
 
 afterEach(() => {
   cleanup();
@@ -36,6 +36,7 @@ it('limits delivery notes to the backend limit when placing an order', async () 
   const notes = await screen.findByPlaceholderText('Add landmark or delivery instructions…');
   await user.click(notes);
   await user.paste('a'.repeat(501));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Place order & continue to payment' }).disabled).toBe(false));
   await user.click(screen.getByRole('button', { name: 'Place order & continue to payment' }));
   await waitFor(() => expect(mocks.placeOrder).toHaveBeenCalledWith(
     expect.objectContaining({ addressId: 7, notes: 'a'.repeat(500) }),

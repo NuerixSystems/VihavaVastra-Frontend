@@ -18,6 +18,7 @@ export async function api(path, { method = 'GET', body, headers = {}, timeoutMs 
   const token = getToken();
   const base = String(CRM.apiUrl || '').replace(/\/+$/, '');
   const suffix = path ? (path.startsWith('/') ? path : `/${path}`) : '';
+  const isForm = body instanceof FormData;
   let response;
   try {
     response = await fetch(`${base}${suffix}`, {
@@ -25,11 +26,11 @@ export async function api(path, { method = 'GET', body, headers = {}, timeoutMs 
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? (isForm ? body : JSON.stringify(body)) : undefined,
     });
   } catch (error) {
     const message = error?.name === 'AbortError'

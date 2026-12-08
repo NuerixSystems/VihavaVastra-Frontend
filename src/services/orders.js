@@ -38,6 +38,11 @@ const normalizeOrder = (raw = {}) => {
 
 export const getCheckoutStatus = () => api('/checkout-status');
 
+export const getShippingQuote = (address) => api('/shipping/quote', {
+  method: 'POST',
+  body: { state: address.state, area: address.city, pincode: address.pincode },
+});
+
 export async function placeOrderRemote({ addressId, requestId, notes = '' }) {
   const response = await api('/orders', {
     method: 'POST',
@@ -63,8 +68,12 @@ export async function getOrder(id) {
   return order ? { ...normalizeOrder(order), payments: response?.payments ?? response?.data?.payments ?? [] } : null;
 }
 
-export const submitOrderUtr = (orderId, utrNumber) =>
-  api(`/orders/${encodeURIComponent(orderId)}/payments/utr`, {
+export const submitOrderUtr = (orderId, utrNumber, screenshot) => {
+  const body = new FormData();
+  body.append('utr_number', utrNumber);
+  body.append('screenshot', screenshot);
+  return api(`/orders/${encodeURIComponent(orderId)}/payments/evidence`, {
     method: 'POST',
-    body: { utr_number: utrNumber },
+    body,
   });
+};

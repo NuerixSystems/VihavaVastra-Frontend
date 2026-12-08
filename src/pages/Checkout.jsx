@@ -10,7 +10,7 @@ import { useCheckoutStatus } from '../hooks/useCheckoutStatus';
 import { useIsLoggedIn } from '../hooks/useIsLoggedIn';
 import { getAddresses, createAddress } from '../services/address';
 import { getSession } from '../services/auth';
-import { placeOrderRemote } from '../services/orders';
+import { getShippingQuote, placeOrderRemote } from '../services/orders';
 import { formatPrice } from '../utils/format';
 import './CartPage.css';
 import './Checkout.css';
@@ -35,7 +35,32 @@ export default function Checkout() {
   const [error, setError] = useState('');
   const [createdOrder, setCreatedOrder] = useState(null);
   const [orderNotice, setOrderNotice] = useState('');
+  const [shipping, setShipping] = useState(null);
+  const [shippingError, setShippingError] = useState('');
+  const [shippingLoading, setShippingLoading] = useState(false);
   useDocumentTitle(createdOrder ? 'Complete payment' : 'Checkout');
+
+  const selectedAddress = addingAddress ? form : addresses.find((address) => String(address.id) === selectedId);
+  const state = selectedAddress?.state || '';
+  const city = selectedAddress?.city || '';
+  const pincode = selectedAddress?.pincode || '';
+  useEffect(() => {
+    let active = true;
+    setShipping(null);
+    setShippingError('');
+    if (!checkout.available || !loggedIn || !state.trim() || !city.trim() || !/^\d{6}$/.test(pincode)) {
+      setShippingLoading(false);
+      return () => { active = false; };
+    }
+    setShippingLoading(true);
+    const timer = setTimeout(() => {
+      getShippingQuote({ state, city, pincode })
+        .then((quote) => { if (active) setShipping(quote.shipping_amount); })
+        .catch((err) => { if (active) setShippingError(err.message || 'Could not calculate shipping.'); })
+        .finally(() => { if (active) setShippingLoading(false); });
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [checkout.available, loggedIn, state, city, pincode]);
 
   useEffect(() => {
     if (!checkout.available) return;
@@ -63,6 +88,7 @@ export default function Checkout() {
     setError('');
     if (!getSession()) { open('login'); setError('Please log in before placing your order.'); return; }
     if (!lines.length) return;
+    if (shipping === null || shippingLoading) { setError('Calculate shipping for your delivery address before ordering.'); return; }
     setSubmitting(true);
     try {
       let addressId = Number(selectedId);
@@ -100,7 +126,7 @@ export default function Checkout() {
   };
 
   if (checkout.loading) return <div className="container"><div className="empty"><p>Checking checkout availability…</p></div></div>;
-  if (!checkout.available) return <div className="container"><div className="empty"><h1>Checkout</h1><p>{checkout.error || 'Ordering and payment are not available yet.'}</p></div></div>;
+  if (!checkout.available) return <div className="container"><div className="empty"><h1>Checkout unavailable</h1><p>{checkout.error || 'Ordering and payment are not available yet.'}</p></div></div>;
   if (loading) return <div className="container"><div className="empty"><p>Loading checkout…</p></div></div>;
   if (!getSession()) return <div className="container"><div className="empty"><h1>Login required</h1><p>Please log in to continue checkout.</p><button className="btn" onClick={() => open('login')}>Login</button></div></div>;
 
@@ -118,7 +144,7 @@ export default function Checkout() {
           <section className="checkout-panel checkout-payment-panel">
             <div className="checkout-panel-heading"><span className="checkout-step">1</span><div><h2>Complete your payment</h2><p>Scan the QR code using any UPI app</p></div></div>
             {createdOrder.paymentStatus === 'pending'
-              ? <UpiPayment order={createdOrder} onSubmitted={(value) => setCreatedOrder((old) => ({ ...old, utrId: value }))} />
+              ? <UpiPayment order={createdOrder} onSubmitted={(value) => setCreatedOrder((old) => ({ ...old, utrId: value, payment_verification_status: 'pending' }))} />
               : <p>Payment status: {createdOrder.paymentStatus}.</p>}
           </section>
           <aside className="checkout-panel checkout-order-panel">
@@ -181,10 +207,12 @@ export default function Checkout() {
           <ul className="checkout-product-list">
             {lines.map((line) => <li key={line.key}><SafeImage src={line.product.image} alt={line.product.name} label={line.product.name} /><div><strong>{line.product.name}</strong>{line.design && <small>Design: {line.design.label}</small>}<small>Qty: {line.qty}</small></div><b>{formatPrice(line.product.price * line.qty)}</b></li>)}
           </ul>
-          <p>Delivery: Free</p>
-          <div className="checkout-summary-total"><span>Total payable</span><strong>{formatPrice(cartTotal)}</strong></div>
+          <p>Subtotal: {formatPrice(cartTotal)}</p>
+          <p>Delivery: {shippingLoading ? 'Calculating…' : shipping === null ? 'Enter a valid delivery location' : formatPrice(shipping)}</p>
+          {shippingError && <p className="checkout-error" role="alert">{shippingError}</p>}
+          <div className="checkout-summary-total"><span>Total payable</span><strong>{shipping === null ? '—' : formatPrice(cartTotal + shipping)}</strong></div>
           {error && <p className="checkout-error" role="alert">{error}</p>}
-          <button className="btn checkout-place-order" type="submit" disabled={submitting}>{submitting ? 'Creating your order…' : 'Place order & continue to payment'}</button>
+          <button className="btn checkout-place-order" type="submit" disabled={submitting || shipping === null || shippingLoading}>{submitting ? 'Creating your order…' : 'Place order & continue to payment'}</button>
           <p className="checkout-secure-note"><ShieldCheck size={16} /> Your order details are securely submitted to Vihana Vastra.</p>
           <Link to="/cart" className="checkout-back-link">← Back to cart</Link>
         </aside>
