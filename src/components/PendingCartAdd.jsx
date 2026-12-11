@@ -19,7 +19,7 @@ export default function PendingCartAdd() {
     if (!loggedIn || !pendingAdd || inFlight.current) return;
     inFlight.current = true;
     setPendingAdd(null); // consume first: it must only ever be added once
-    addToCart(pendingAdd.id, pendingAdd.designId, pendingAdd.qty).then((result) => {
+    addToCart(pendingAdd.id, pendingAdd.designId, pendingAdd.variantId, pendingAdd.qty).then((result) => {
       close();
       if (result.ok) navigate(AFTER_ADD_PATH);
       else setError(result.message || 'Could not add the item to your cart.');

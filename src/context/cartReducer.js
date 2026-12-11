@@ -1,7 +1,10 @@
 import { CART } from '../config';
 
-// Cart lines are keyed by product + design so two designs of one product are separate lines.
-export const lineKey = (id, designId) => (designId ? `${id}::${designId}` : id);
+// Keep separate lines for products with different designs or variants.
+export const lineKey = (id, designId, variantId = null) => {
+  const key = designId ? `${id}::${designId}` : id;
+  return variantId == null ? key : `${key}::${variantId}`;
+};
 
 export const clampQty = (n, max = CART.maxQtyPerLine) => {
   const whole = Math.floor(Number(n));
@@ -16,9 +19,10 @@ export function sanitizeSaved(saved) {
   const cart = saved.cart
     .filter((l) => l && typeof l.id === 'string')
     .map((l) => ({
-      key: lineKey(l.id, l.designId || null),
+      key: lineKey(l.id, l.designId || null, l.variantId ?? l.variant_id ?? null),
       id: l.id,
       designId: l.designId || null,
+      variantId: l.variantId ?? l.variant_id ?? null,
       qty: clampQty(l.qty),
     }));
   return { cart, wishlist: saved.wishlist.filter((i) => typeof i === 'string') };
@@ -28,11 +32,12 @@ export function reducer(state, action) {
   switch (action.type) {
     case 'cart/add': {
       const designId = action.designId || null;
-      const key = lineKey(action.id, designId);
+      const variantId = action.variantId ?? null;
+      const key = lineKey(action.id, designId, variantId);
       const found = state.cart.find((l) => l.key === key);
       const cart = found
         ? state.cart.map((l) => (l.key === key ? { ...l, qty: clampQty(l.qty + (action.qty || 1)) } : l))
-        : [...state.cart, { key, id: action.id, designId, qty: clampQty(action.qty || 1) }];
+        : [...state.cart, { key, id: action.id, designId, variantId, qty: clampQty(action.qty || 1) }];
       return { ...state, cart };
     }
     case 'cart/setQty': {

@@ -38,15 +38,16 @@ export default function CartPanel() {
       ) : (
         <>
           <ul className="cart-lines">
-            {lines.map(({ key, product, design, qty }) => {
-              const label = design ? `${product.name} (${design.label})` : product.name;
+            {lines.map(({ key, product, design, variant, price, qty }) => {
+              const label = [product.name, design?.label, variant?.size].filter(Boolean).join(' ');
               return (
                 <li key={key} className="cart-line">
                   <SafeImage src={product.image} alt="" label={product.name} className="cart-thumb" />
                   <div className="cart-line-body">
                     <Link to={`/product/${product.slug}`} className="cart-line-name" onClick={close}>{product.name}</Link>
                     {design && <p className="cart-line-design">Design: {design.label}</p>}
-                    <p className="cart-line-price">{formatPrice(product.price)}</p>
+                    {variant?.size && <p className="cart-line-design">Size: {variant.size}</p>}
+                    <p className="cart-line-price">{formatPrice(price)} each</p>
                     <QuantityStepper name={label} qty={qty} max={maxQty} onChange={(n) => setQty(key, n)} />
                   </div>
                   <button type="button" className="cart-remove" aria-label={`Remove ${label}`} onClick={() => removeFromCart(key)}>

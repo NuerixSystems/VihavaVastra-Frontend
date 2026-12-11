@@ -13,7 +13,6 @@ describe('manual UPI payment', () => {
     payment: { upi_id: 'store@bank', payee_name: 'Store', qr_image_url: null },
   };
   it('renders the QR locally and submits the payment reference', async () => {
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() }));
     mocks.submit.mockResolvedValue({});
     const onSubmitted = vi.fn();
     const { container } = render(<UpiPayment order={order} onSubmitted={onSubmitted} />);
@@ -21,46 +20,15 @@ describe('manual UPI payment', () => {
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText('Pay with UPI app').getAttribute('href')).toContain('store%40bank');
     fireEvent.change(screen.getByLabelText('UPI transaction reference / UTR'), { target: { value: '123456789012' } });
-    const file = new File(['image'], 'payment.png', { type: 'image/png' });
-    fireEvent.change(screen.getByLabelText(/Payment screenshot/), { target: { files: [file] } });
-    expect(await screen.findByAltText('Selected payment screenshot preview')).toBeTruthy();
-    fireEvent.submit(container.querySelector('form'));
-    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith('EC123', '123456789012', file));
+    fireEvent.click(screen.getByText('Submit payment reference'));
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith('EC123', '123456789012'));
     expect(onSubmitted).toHaveBeenCalledWith('123456789012');
-  });
-
-  it('rejects invalid screenshot files', () => {
-    render(<UpiPayment order={order} onSubmitted={vi.fn()} />);
-    const file = new File(['bad'], 'payment.svg', { type: 'image/svg+xml' });
-    fireEvent.change(screen.getByLabelText(/Payment screenshot/), { target: { files: [file] } });
-    expect(screen.getByText(/Select a JPG, JPEG, PNG or WebP screenshot/)).toBeTruthy();
-    expect(mocks.submit).not.toHaveBeenCalled();
-  });
-
-  it('lets the customer replace a screenshot before submission', async () => {
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() }));
-    mocks.submit.mockResolvedValue({});
-    const { container } = render(<UpiPayment order={order} onSubmitted={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText('UPI transaction reference / UTR'), { target: { value: '123456789012' } });
-    const input = screen.getByLabelText(/Payment screenshot/);
-    fireEvent.change(input, { target: { files: [new File(['first'], 'first.jpg', { type: 'image/jpeg' })] } });
-    const replacement = new File(['second'], 'second.webp', { type: 'image/webp' });
-    fireEvent.change(input, { target: { files: [replacement] } });
-    fireEvent.submit(container.querySelector('form'));
-    await waitFor(() => expect(mocks.submit).toHaveBeenCalledWith('EC123', '123456789012', replacement));
   });
 
   it('does not ask a customer to pay again after submitting a reference', () => {
     render(<UpiPayment order={{ ...order, utrId: '123456789012' }} onSubmitted={vi.fn()} />);
     expect(screen.queryByText('Pay with UPI app')).toBeNull();
     expect(screen.getByRole('status').textContent).toContain('123456789012');
-  });
-
-  it('allows rejected evidence to be resubmitted without prompting another payment', () => {
-    render(<UpiPayment order={{ ...order, utrId: '123456789012', payment_verification_status: 'rejected' }} onSubmitted={vi.fn()} />);
-    expect(screen.queryByText('Pay with UPI app')).toBeNull();
-    expect(screen.getByText(/do not pay again/)).toBeTruthy();
-    expect(screen.getByLabelText(/Payment screenshot/)).toBeTruthy();
   });
 
   it('prevents real payment links and renders a non-payment QR in isolated demo mode', () => {

@@ -150,6 +150,7 @@ export function StoreProvider({ children }) {
         // NOTE: never fall back to item.id here — that is the cart-row id, not the product id.
         const productId = item.productId ?? item.product_id ?? item.product?.id;
         const itemDesignId = item.designId ?? item.design_id ?? item.design?.id ?? null;
+        const itemVariantId = item.variantId ?? item.variant_id ?? item.variant?.id ?? null;
         const product = getProductById(productId) || getProductById(String(productId));
         if (!product) {
           console.warn('[Store] cart item skipped, product not in catalog:', item);
@@ -160,11 +161,19 @@ export function StoreProvider({ children }) {
           : null;
         if (itemDesignId && !design) return [];
         if (product.designs.length && !design) return [];
+        const itemPrice = Number(item.price ?? item.unitPrice ?? item.unit_price ?? product.price);
         return [{
-          key: lineKey(product.id, itemDesignId),
+          key: lineKey(product.id, itemDesignId, itemVariantId),
           serverId: item.cart_item_id ?? item.id,
           product,
           design,
+          variant: itemVariantId == null ? null : {
+            id: itemVariantId,
+            size: item.size ?? item.size_name ?? item.variant?.size ?? item.variant?.size_name ?? null,
+            color: item.color ?? item.color_name ?? item.variant?.color ?? item.variant?.color_name ?? null,
+            fabric: item.fabric ?? item.fabric_name ?? item.variant?.fabric ?? item.variant?.fabric_name ?? null,
+          },
+          price: Number.isFinite(itemPrice) ? itemPrice : product.price,
           qty: item.qty ?? item.quantity ?? 1,
         }];
       });
@@ -182,14 +191,22 @@ export function StoreProvider({ children }) {
           serverId: null,
           product,
           design,
+          variant: null,
+          price: product.price,
           qty: l.qty,
         }];
       });
     }
 
     const wishlistProducts = state.wishlist.map(getProductById).filter(Boolean);
-    const qtyOf = (id, designId = null) =>
-      lines.find((l) => l.key === lineKey(id, designId))?.qty ?? 0;
+    const qtyOf = (id, designId = null, variantId) => {
+      if (variantId !== undefined) {
+        return lines.find((l) => l.key === lineKey(id, designId, variantId))?.qty ?? 0;
+      }
+      return lines
+        .filter((line) => line.product.id === String(id) && (line.design?.id ?? null) === (designId ?? null))
+        .reduce((total, line) => total + line.qty, 0);
+    };
 
     // ---- Actions ----
 
@@ -204,7 +221,7 @@ export function StoreProvider({ children }) {
       mutationInFlight.current = false;
     };
 
-    const addToCart = async (id, designId = null, qty = 1) => {
+    const addToCart = async (id, designId = null, variantId = null, qty = 1) => {
       const product = getProductById(id);
       if (!product) return { ok: false, reason: 'not-found', message: 'This product is no longer available. Please refresh the page.' };
       const wantsDesign = product.designs.length > 0;
@@ -214,7 +231,7 @@ export function StoreProvider({ children }) {
       if (apiEnabled() && !getToken()) return { ok: false, reason: 'login-required' };
 
       const finalDesignId = wantsDesign ? designId : null;
-      if (qtyOf(id, finalDesignId) >= CART.maxQtyPerLine) {
+      if (qtyOf(id, finalDesignId, variantId) >= CART.maxQtyPerLine) {
         return { ok: false, reason: 'max-qty', message: 'This item is already at the maximum quantity in your cart.' };
       }
 
@@ -223,7 +240,12 @@ export function StoreProvider({ children }) {
         const token = getToken();
         beginBusy();
         try {
-          const cart = await serverAddItem({ productId: id, designId: finalDesignId, qty });
+          const cart = await serverAddItem({
+            productId: id,
+            designId: finalDesignId,
+            variantId,
+            qty,
+          });
           if (token !== getToken()) return { ok: false, reason: 'session-changed', message: 'Your session changed. Please try again.' };
           setServerCart(cart);
           setCartError('');
@@ -239,7 +261,7 @@ export function StoreProvider({ children }) {
         }
       }
 
-      dispatch({ type: 'cart/add', id, designId: finalDesignId, qty });
+      dispatch({ type: 'cart/add', id, designId: finalDesignId, variantId, qty });
       return { ok: true };
     };
 
@@ -322,7 +344,7 @@ export function StoreProvider({ children }) {
     };
 
     const cartCount = lines.reduce((n, l) => n + l.qty, 0);
-    const cartTotal = lines.reduce((sum, l) => sum + l.qty * l.product.price, 0);
+    const cartTotal = lines.reduce((sum, l) => sum + l.qty * l.price, 0);
 
     return {
       lines,

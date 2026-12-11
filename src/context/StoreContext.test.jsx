@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoreProvider, useStore } from './StoreContext';
 
@@ -12,7 +12,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../services/api', () => ({ apiEnabled: () => true }));
 vi.mock('../services/catalog', () => ({
-  getProductById: (id) => id === 'saree' ? { id, designs: [], price: 100 } : null,
+  getProductById: (id) => {
+    if (id === 'saree') return { id, designs: [], price: 100 };
+    if (id === 'frocks') return { id, slug: id, name: 'Frocks', designs: [], price: 800, image: '' };
+    return null;
+  },
 }));
 vi.mock('../services/session', () => ({
   getSession: () => mocks.session,
@@ -44,6 +48,26 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('server cart synchronization', () => {
+  it('uses the selected variant size and price for each cart line', async () => {
+    mocks.fetchCart.mockResolvedValue({
+      items: [
+        { id: 10, product_id: 'frocks', variant_id: 41, size: 'XL', price: 700, qty: 2 },
+        { id: 11, product_id: 'frocks', variant_id: 42, size: 'XXL', price: 800, qty: 1 },
+      ],
+    });
+    const wrapper = ({ children }) => <StoreProvider>{children}</StoreProvider>;
+    const { result } = renderHook(() => useStore(), { wrapper });
+
+    await waitFor(() => expect(result.current.lines).toHaveLength(2));
+
+    expect(result.current.lines.map(({ variant, price }) => [variant.size, price])).toEqual([
+      ['XL', 700],
+      ['XXL', 800],
+    ]);
+    expect(result.current.lines[0].key).not.toBe(result.current.lines[1].key);
+    expect(result.current.cartTotal).toBe(2200);
+  });
+
   it('does not replace a successful add with an older cart fetch', async () => {
     let resolveFetch;
     mocks.fetchCart.mockReturnValue(new Promise((resolve) => { resolveFetch = resolve; }));
