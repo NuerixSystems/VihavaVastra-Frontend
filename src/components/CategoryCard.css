@@ -1,0 +1,15 @@
+.category-rail .carousel-track { justify-content: safe center; gap: 18px; }
+.category-card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 112px; text-align: center; }
+.category-card-frame {
+  display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; padding: 4px;
+  border: 1px solid var(--gold-400); border-radius: 999px 999px 8px 8px; background: var(--cream);
+  transition: transform .3s var(--ease), box-shadow .3s, border-color .3s;
+}
+.category-card-img { width: 100%; height: 100%; border-radius: 999px 999px 5px 5px; object-fit: cover; transition: transform .5s var(--ease); }
+.category-card-name { font-size: .78rem; font-weight: 600; letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; color: var(--wine-800); transition: color .2s; }
+.category-card:hover .category-card-frame { transform: translateY(-4px); border-color: var(--gold-600); box-shadow: var(--shadow-md); }
+.category-card:hover .category-card-img { transform: scale(1.06); }
+.category-card:hover .category-card-name { color: var(--gold-700); }
+@media (min-width: 900px) { .category-card { width: 124px; } .category-rail .carousel-track { gap: 20px; } }
+
+.safe-image-fallback { display: grid; place-items: center; width: 100%; height: 100%; background: var(--cream); color: var(--gold-600); font-family: var(--font-display); font-size: 3rem; }
