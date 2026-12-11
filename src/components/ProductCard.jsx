@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { useStore } from '../context/StoreContext';
 import { useAddToCart } from '../hooks/useAddToCart';
@@ -67,6 +67,7 @@ export default function ProductCard({
   } = useStore();
 
   const addToCart = useAddToCart();
+  const navigate = useNavigate();
   const [cartError, setCartError] = useState('');
 
   const category = getCategory(product.categorySlug);
@@ -101,6 +102,11 @@ export default function ProductCard({
 
     setCartError('');
     const result = await addToCart(product.id);
+    if (!result.ok && /variant/i.test(result.message || '')) {
+      // Product needs a size/color choice; let the shopper pick it on the product page.
+      navigate(to);
+      return;
+    }
     if (!result.ok && result.reason !== 'login-required') {
       setCartError(result.message || 'Could not add this item to your cart.');
     }
