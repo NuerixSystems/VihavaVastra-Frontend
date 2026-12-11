@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import ProductCard from './ProductCard';
 
 const mocks = vi.hoisted(() => ({ add: vi.fn() }));
-vi.mock('react-router-dom', () => ({ Link: ({ children, ...props }) => <a {...props}>{children}</a> }));
+vi.mock('react-router-dom', () => ({ Link: ({ children, ...props }) => <a {...props}>{children}</a>, useNavigate: () => vi.fn() }));
 vi.mock('../context/StoreContext', () => ({
   useStore: () => ({ toggleWishlist: vi.fn(), isWishlisted: () => false, isAtMax: () => false }),
 }));
