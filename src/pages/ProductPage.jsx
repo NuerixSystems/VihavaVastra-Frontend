@@ -217,7 +217,7 @@ function ProductDetails({ product }) {
 
   // Storefront catalog endpoints are public and tenant-scoped. Do not call
   // the protected CRM /api/products/{numeric_id}/... endpoints from shoppers.
-  const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_BACKEND_URL || '').replace(/\/$/, '');
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_BACKEND_URL ||   '').replace(/\/api(\/.*)?$/, '').replace(/\/+$/, '');
   const storeSlug = import.meta.env.VITE_STORE_SLUG || 'vihana';
   const apiUrl = (path) => `${apiBase}${path}`;
 
