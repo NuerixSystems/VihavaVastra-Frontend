@@ -2,8 +2,9 @@
 .upi-payment__instructions { display: grid; justify-items: center; gap: 14px; min-width: 0; }
 .upi-payment__instructions p { margin: 0; max-width: 32rem; overflow-wrap: anywhere; }
 .upi-payment__instructions details { width: 100%; max-width: 32rem; text-align: left; }
-.upi-payment__qr { display: block; width: min(260px, 100%); height: auto; aspect-ratio: 1; object-fit: contain; margin: 0 auto; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.upi-payment__qr { display: block; box-sizing: border-box; width: min(260px, 100%); height: auto; aspect-ratio: 1; object-fit: contain; margin: 0 auto; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: white; }
 .upi-payment .checkout-pay-link { display: flex; justify-content: center; width: 100%; max-width: 24rem; margin: 0 auto; }
-.upi-payment .checkout-utr-form { width: 100%; max-width: 28rem; margin: 24px auto 0; text-align: left; }
+.upi-payment .checkout-utr-form { display: grid; gap: 12px; width: 100%; max-width: 28rem; margin: 24px auto 0; text-align: left; }
+.upi-payment .checkout-utr-form .field { display: grid; gap: 7px; }
 .upi-payment .checkout-utr-form input { min-width: 0; max-width: 100%; }
-.upi-payment__screenshot { display: block; max-width: min(260px, 100%); max-height: 260px; object-fit: contain; margin: 0 auto; border: 1px solid var(--line); border-radius: 12px; }
+.upi-payment .checkout-utr-form button { width: 100%; }

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { submitOrderUtr } from '../services/orders';
 import { formatPrice } from '../utils/format';
+import './UpiPayment.css';
 
 export default function UpiPayment({ order, onSubmitted }) {
   const [utr, setUtr] = useState('');
+  const [screenshot, setScreenshot] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [editing, setEditing] = useState(false);
@@ -59,12 +61,19 @@ export default function UpiPayment({ order, onSubmitted }) {
       setMessage('Enter a valid UTR with 6–50 letters or numbers.');
       return;
     }
+    const types = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+    const extension = screenshot?.name.split('.').pop().toLowerCase();
+    if (!screenshot || !types[extension] || screenshot.type !== types[extension] || screenshot.size === 0 || screenshot.size > 5 * 1024 * 1024) {
+      setMessage('Select a JPG, JPEG, PNG or WebP payment screenshot up to 5 MB.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
-      await submitOrderUtr(order.id, value);
+      await submitOrderUtr(order.id, value, screenshot);
       onSubmitted(value);
       setEditing(false);
+      setScreenshot(null);
     } catch (error) {
       setMessage(error.message || 'Could not submit the payment reference.');
     } finally {
@@ -72,11 +81,12 @@ export default function UpiPayment({ order, onSubmitted }) {
     }
   };
   return (
-    <>
+    <div className="upi-payment">
       {!editing && <>
+        <div className="upi-payment__instructions">
         {isDemo ? <>
           <p role="alert">TEST ONLY: Do not pay or scan with a payment app. Enter a sample UTR below.</p>
-          <QRCodeSVG value={`TEST ONLY - NO PAYMENT - ${order.number}`} size={220} title="Test QR code (not a payment)" />
+          <QRCodeSVG className="upi-payment__qr" value={`TEST ONLY - NO PAYMENT - ${order.number}`} size={220} title="Test QR code (not a payment)" />
           {isLocalDemo && <details>
             <summary>Preview my UPI ID and QR locally</summary>
             <p role="alert">Preview only: your real QR can receive payment. Do not scan or pay. These details are not saved or sent to the server.</p>
@@ -88,26 +98,31 @@ export default function UpiPayment({ order, onSubmitted }) {
             </label>
             {previewError && <p role="alert">{previewError}</p>}
             {previewUpiId && <p>Preview UPI ID: {previewUpiId}</p>}
-            {previewQr && <img className="checkout-qr-image" src={previewQr} alt="Local UPI QR preview — do not scan or pay" />}
+            {previewQr && <img className="upi-payment__qr" src={previewQr} alt="Local UPI QR preview — do not scan or pay" />}
           </details>}
         </> : <>
         {payment.qr_image_url
-          ? <img className="checkout-qr-image" src={payment.qr_image_url} alt="Store UPI QR code" />
-          : <QRCodeSVG value={uri} size={220} title="UPI payment QR code" />}
+          ? <img className="upi-payment__qr" src={payment.qr_image_url} alt="Store UPI QR code" />
+          : <QRCodeSVG className="upi-payment__qr" value={uri} size={220} title="UPI payment QR code" />}
         <p>Pay <strong>{formatPrice(order.total)}</strong> to <strong>{payment.payee_name}</strong> ({payment.upi_id}).</p>
         <p>Confirm the payee and amount in your UPI app. Stock is not reserved; an unavailable item will become a backorder after verification.</p>
         <a className="btn checkout-pay-link" href={uri}>Pay with UPI app</a>
         </>}
+        </div>
       </>}
       <form className="checkout-utr-form" onSubmit={submit}>
         <label className="field">UPI transaction reference / UTR
           <input value={utr} onChange={(event) => setUtr(event.target.value)} maxLength={50} required />
         </label>
+        <label className="field">Payment screenshot
+          <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(event) => { setScreenshot(event.target.files?.[0] || null); setMessage(''); }} required />
+        </label>
+        <small>JPG, PNG or WebP, up to 5 MB.</small>
         {message && <p role="alert">{message}</p>}
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Submit payment reference'}</button>
       </form>
       {editing && <button type="button" className="btn btn--ghost" onClick={() => setEditing(false)}>Cancel</button>}
       <p>Payment is confirmed only after the store verifies the reference.</p>
-    </>
+    </div>
   );
 }

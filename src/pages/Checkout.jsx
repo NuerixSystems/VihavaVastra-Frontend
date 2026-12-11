@@ -198,7 +198,7 @@ export default function Checkout() {
             <textarea className="checkout-notes" rows="3" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Add landmark or delivery instructions…" />
           </section>
           <section className="checkout-panel checkout-payment-info">
-            <div className="checkout-panel-heading"><span className="checkout-step"><QrCode size={17} /></span><div><h2>UPI payment</h2><p>After placing your order, the payment QR and UTR form will appear here.</p></div></div>
+            <div className="checkout-panel-heading"><span className="checkout-step"><QrCode size={17} /></span><div><h2>UPI payment</h2><p>After placing your order, the payment QR and screenshot upload form will appear here.</p></div></div>
             <p className="checkout-muted">You can scan the QR using GPay, PhonePe, Paytm or any UPI app. Your order is created first so the exact order amount can be attached to the payment.</p>
           </section>
         </div>

@@ -135,6 +135,59 @@ function stockOf(product) {
     : 0;
 }
 
+// API/database IDs can arrive as either strings or numbers.
+// Normalize them before comparing selected options with variant rows.
+function sameOptionId(left, right) {
+  if (left === null || left === undefined || left === '' ||
+      right === null || right === undefined || right === '') {
+    return false;
+  }
+  return String(left) === String(right);
+}
+
+function unwrapOptionArray(payload, keys) {
+  const queue = [payload];
+  const visited = new Set();
+  while (queue.length) {
+    const candidate = queue.shift();
+    if (Array.isArray(candidate)) return candidate;
+    if (!candidate || typeof candidate !== 'object' || visited.has(candidate)) continue;
+    visited.add(candidate);
+    for (const key of keys) {
+      if (Array.isArray(candidate[key])) return candidate[key];
+    }
+    ['data', 'result', 'results', 'options', 'payload'].forEach((key) => {
+      if (candidate[key] && typeof candidate[key] === 'object') queue.push(candidate[key]);
+    });
+  }
+  return [];
+}
+
+function optionsFromVariantRows(rows, type) {
+  const idKeys = type === 'sizes'
+    ? ['size_id', 'sizeId']
+    : type === 'colors' ? ['color_id', 'colorId'] : ['fabric_id', 'fabricId'];
+  const nameKeys = type === 'sizes'
+    ? ['size_name', 'sizeName', 'size', 'size_label']
+    : type === 'colors' ? ['color_name', 'colorName', 'color', 'color_label']
+      : ['fabric_name', 'fabricName', 'fabric', 'fabric_label'];
+  const seen = new Set();
+  return rows.reduce((result, row) => {
+    const id = idKeys.map((key) => row?.[key]).find((value) => value !== null && value !== undefined && value !== '');
+    const name = nameKeys.map((key) => row?.[key]).find((value) => value !== null && value !== undefined && String(value).trim());
+    if (id == null || name == null) return result;
+    const key = String(id);
+    if (seen.has(key)) return result;
+    seen.add(key);
+    result.push(type === 'sizes'
+      ? { size_id: id, size_name: String(name) }
+      : type === 'colors'
+        ? { color_id: id, color_name: String(name) }
+        : { fabric_id: id, fabric_name: String(name) });
+    return result;
+  }, []);
+}
+
 function ProductDetails({ product }) {
   const { toggleWishlist, isWishlisted, isAtMax, maxQty } = useStore();
   const { open, setCheckoutAddress } = useUI();
@@ -147,13 +200,290 @@ function ProductDetails({ product }) {
   const [designId, setDesignId] = useState(null);
   const [designError, setDesignError] = useState(false);
   const [cartError, setCartError] = useState('');
+  const [variantOptions, setVariantOptions] = useState({ colors: [], sizes: [], fabrics: [] });
+  const [variants, setVariants] = useState([]);
+  const [variantLoading, setVariantLoading] = useState(false);
+  const [variantError, setVariantError] = useState('');
+  const [selectedColorId, setSelectedColorId] = useState('');
+  const [selectedSizeId, setSelectedSizeId] = useState('');
+  const [selectedFabricId, setSelectedFabricId] = useState('');
 
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [showAddressModal, setShowAddressModal] = useState(false);
   
   const session = getSession();
-  const sessionToken = session?.token; 
+  const sessionToken = session?.token;
+
+  // Storefront catalog endpoints are public and tenant-scoped. Do not call
+  // the protected CRM /api/products/{numeric_id}/... endpoints from shoppers.
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_BACKEND_URL ||   '').replace(/\/api(\/.*)?$/, '').replace(/\/+$/, '');
+  const storeSlug = import.meta.env.VITE_STORE_SLUG || 'vihana';
+  const apiUrl = (path) => `${apiBase}${path}`;
+
+  useEffect(() => {
+    let active = true;
+    const loadVariants = async () => {
+      setVariantLoading(true);
+      setVariantError('');
+      try {
+        const basePath = `/api/stores/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(product.slug)}`;
+        const [optionsResponse, variantsResponse] = await Promise.all([
+          fetch(apiUrl(`${basePath}/variant-options`), { headers: { Accept: 'application/json' } }),
+          fetch(apiUrl(`${basePath}/variants`), { headers: { Accept: 'application/json' } }),
+        ]);
+        if (optionsResponse.status === 404 && variantsResponse.status === 404) {
+          if (active) { setVariantOptions({ colors: [], sizes: [], fabrics: [] }); setVariants([]); }
+          return;
+        }
+        if (!optionsResponse.ok || !variantsResponse.ok) {
+          const details = await Promise.all([
+            optionsResponse.clone().json().catch(() => ({})),
+            variantsResponse.clone().json().catch(() => ({})),
+          ]);
+          throw new Error(`Storefront variant API failed (options ${optionsResponse.status}: ${details[0]?.detail || 'no detail'}; variants ${variantsResponse.status}: ${details[1]?.detail || 'no detail'}).`);
+        }
+        const [optionsPayload, variantsPayload] = await Promise.all([optionsResponse.json(), variantsResponse.json()]);
+        if (!active) return;
+        const rows = unwrapOptionArray(variantsPayload, ['variants', 'items', 'results', 'data']);
+        const colorsFromApi = unwrapOptionArray(optionsPayload, ['colors', 'color_options', 'colorOptions']);
+        const sizesFromApi = unwrapOptionArray(optionsPayload, ['sizes', 'size_options', 'sizeOptions']);
+        const fabricsFromApi = unwrapOptionArray(optionsPayload, ['fabrics', 'fabric_options', 'fabricOptions']);
+        // Some storefront API versions return size/color labels only on each
+        // variant row. Derive the picker options from those rows as a fallback.
+        setVariantOptions({
+          colors: colorsFromApi.length ? colorsFromApi : optionsFromVariantRows(rows, 'colors'),
+          sizes: sizesFromApi.length ? sizesFromApi : optionsFromVariantRows(rows, 'sizes'),
+          fabrics: fabricsFromApi.length ? fabricsFromApi : optionsFromVariantRows(rows, 'fabrics'),
+        });
+        setVariants(rows.filter((row) => row && row.is_active !== false && row.isActive !== false).map((row) => ({
+          ...row,
+          variant_id: row.variant_id ?? row.id,
+          image_path: row.image_path ?? row.image ?? '',
+          image_paths: Array.isArray(row.image_paths)
+            ? row.image_paths
+            : Array.isArray(row.images)
+              ? row.images
+              : (row.image_path ?? row.image)
+                ? [row.image_path ?? row.image]
+                : [],
+        })));
+      } catch (error) {
+        console.error('Failed to load public storefront variants:', error);
+        if (active) setVariantError(error?.message || 'Variant choices could not be loaded. Please try again.');
+      } finally {
+        if (active) setVariantLoading(false);
+      }
+    };
+    if (product?.slug) loadVariants();
+    return () => { active = false; };
+  }, [product.slug, storeSlug]);
+
+  const hasVariants = variants.length > 0;
+
+  // Use a variant only when the chosen attributes identify one combination.
+  const selectedColorName = variantOptions.colors.find(
+    (option) => sameOptionId(option.color_id, selectedColorId)
+  )?.color_name;
+  const selectedSizeName = variantOptions.sizes.find(
+    (option) => sameOptionId(option.size_id, selectedSizeId)
+  )?.size_name;
+  const selectedFabricName = variantOptions.fabrics.find(
+    (option) => sameOptionId(option.fabric_id, selectedFabricId)
+  )?.fabric_name;
+
+  const normalizeOptionName = (value) =>
+    String(value ?? '').trim().toLowerCase();
+
+  const matchingVariants = variants.filter((variant) => {
+    const colorMatches = !selectedColorId || (selectedColorName && variant.color
+      ? normalizeOptionName(variant.color) === normalizeOptionName(selectedColorName)
+      : sameOptionId(variant.color_id ?? variant.colorId, selectedColorId));
+    const sizeMatches = !selectedSizeId || (selectedSizeName && variant.size
+      ? normalizeOptionName(variant.size) === normalizeOptionName(selectedSizeName)
+      : sameOptionId(variant.size_id ?? variant.sizeId, selectedSizeId));
+    const fabricMatches = !selectedFabricId || (selectedFabricName && variant.fabric
+      ? normalizeOptionName(variant.fabric) === normalizeOptionName(selectedFabricName)
+      : sameOptionId(variant.fabric_id ?? variant.fabricId, selectedFabricId));
+    return colorMatches && sizeMatches && fabricMatches;
+  });
+  const selectedVariant = matchingVariants.length === 1 ? matchingVariants[0] : null;
+
+  const variantStock = selectedVariant
+    ? Math.max(0, Number(selectedVariant.stock ?? selectedVariant.stock_quantity ?? 0))
+    : 0;
+
+  const rawVariantPrice = selectedVariant?.price
+    ?? selectedVariant?.unit_price
+    ?? selectedVariant?.selling_price
+    ?? selectedVariant?.sale_price;
+
+  const parsedVariantPrice = rawVariantPrice == null
+    ? null
+    : Number(rawVariantPrice);
+
+  const displayPrice = (
+    parsedVariantPrice !== null && Number.isFinite(parsedVariantPrice)
+  )
+    ? parsedVariantPrice
+    : product.price;
+  const mediaBase = (import.meta.env.VITE_MEDIA_BASE || '').replace(/\/$/, '');
+
+  // Build relative variant paths from the same media host/folder as the
+  // product's known-good absolute image URL. This avoids accidentally sending
+  // image paths to the API host (which can make SafeImage show the same fallback).
+  const resolveMediaUrl = (path) => {
+    if (!path || typeof path !== 'string') return '';
+    const value = path.trim();
+    if (/^(https?:|data:|blob:)/i.test(value)) return value;
+
+    const clean = value.replace(/^\/+/, '');
+    try {
+      if (product.image && /^https?:\/\//i.test(product.image)) {
+        const productUrl = new URL(product.image);
+        const marker = '/products/';
+        const markerIndex = productUrl.pathname.indexOf(marker);
+        if (markerIndex >= 0) {
+          const mediaRoot = `${productUrl.origin}${productUrl.pathname.slice(0, markerIndex + 1)}`;
+          return new URL(clean, mediaRoot).toString();
+        }
+      }
+    } catch (error) {
+      console.warn('Could not derive product media root:', error);
+    }
+
+    if (mediaBase) return `${mediaBase}/${clean}`;
+    return `${apiBase}/${clean}`;
+  };
+  // Build a strictly color-scoped gallery. Prefer the color NAME when the
+  // variant row includes it (some storefront APIs expose a different ID shape
+  // from variant-options); otherwise compare normalized color IDs. Never use
+  // an unfiltered/global image list after a color has been selected.
+  const selectedColorImages = selectedColorId
+    ? [...new Map(variants
+        .filter((variant) => {
+          const rowColorName = variant.color_name ?? variant.colorName ??
+            (typeof variant.color === 'string' ? variant.color : variant.color?.color_name ?? variant.color?.name);
+          const rowColorId = variant.color_id ?? variant.colorId ??
+            (typeof variant.color === 'object' ? variant.color.color_id ?? variant.color.id : undefined);
+
+          if (selectedColorName && rowColorName) {
+            return normalizeOptionName(rowColorName) === normalizeOptionName(selectedColorName);
+          }
+          return sameOptionId(rowColorId, selectedColorId);
+        })
+        .flatMap((variant) => {
+          const rawPaths = Array.isArray(variant.color_images) ? variant.color_images
+            : Array.isArray(variant.image_paths) ? variant.image_paths
+            : Array.isArray(variant.images) ? variant.images
+            : [variant.image_path ?? variant.image].filter(Boolean);
+
+          // Image objects may also carry their own color ID. Reject any image
+          // explicitly tagged for a different color.
+          return rawPaths.filter((item) => {
+            if (!item || typeof item !== 'object') return true;
+            const imageColorId = item.color_id ?? item.colorId;
+            const imageColorName = item.color_name ?? item.colorName ?? item.color;
+            if (selectedColorName && imageColorName) {
+              return normalizeOptionName(imageColorName) === normalizeOptionName(selectedColorName);
+            }
+            return imageColorId == null || sameOptionId(imageColorId, selectedColorId);
+          }).map((item) => typeof item === 'string'
+            ? item
+            : item.image_path ?? item.image_url ?? item.url ?? item.path ?? '')
+            .map(resolveMediaUrl).filter(Boolean);
+        })
+        .map((url) => {
+          const parsed = new URL(url, window.location.origin);
+          return [`${parsed.origin}${parsed.pathname}`.toLowerCase(), url];
+        }))].map(([, url]) => url)
+    : [];
+
+  // Default gallery is used only before a color is selected. Once a color is
+  // selected, the gallery is replaced exclusively with that color's images.
+  useEffect(() => {
+    let active = true;
+
+    if (selectedColorId) {
+      // The dedicated CRM color gallery is the source of truth. The public
+      // storefront endpoint must expose these rows for the selected color;
+      // variant rows alone may contain only one image per size combination.
+      const loadSelectedColorGallery = async () => {
+        try {
+          const colorGalleryPath = `/api/stores/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(product.slug)}/colors/${encodeURIComponent(selectedColorId)}/images`;
+          const response = await fetch(apiUrl(colorGalleryPath), {
+            headers: { Accept: 'application/json' },
+          });
+          if (response.ok) {
+            const payload = await response.json();
+            const rows = Array.isArray(payload) ? payload
+              : payload?.images ?? payload?.color_images ?? payload?.items ?? payload?.data ?? [];
+            const paths = (Array.isArray(rows) ? rows : []).map((item) => {
+              if (typeof item === 'string') return item;
+              return item?.image_path ?? item?.image_url ?? item?.url ?? item?.path ?? '';
+            }).filter(Boolean).map(resolveMediaUrl);
+            const unique = [...new Map(paths.map((url) => {
+              const parsed = new URL(url, window.location.origin);
+              return [`${parsed.origin}${parsed.pathname}`.toLowerCase(), url];
+            })).values()];
+            if (active && unique.length) {
+              setGalleryImages(unique);
+              setSelectedImage(unique[0]);
+              return;
+            }
+          }
+        } catch (error) {
+          console.warn('Could not load dedicated color gallery; using variant image data:', error);
+        }
+        if (active) {
+          setGalleryImages(selectedColorImages);
+          setSelectedImage(selectedColorImages[0] || '');
+        }
+      };
+      loadSelectedColorGallery();
+      return () => { active = false; };
+    }
+
+    const variantPhotos = variants.flatMap((variant) => {
+      const paths = Array.isArray(variant.image_paths) && variant.image_paths.length
+        ? variant.image_paths
+        : [variant.image_path].filter(Boolean);
+      return paths.map(resolveMediaUrl).filter(Boolean);
+    });
+    const uniqueVariantPhotos = [...new Map(variantPhotos.map((url) => {
+      const parsed = new URL(url, window.location.origin);
+      return [`${parsed.origin}${parsed.pathname}`.toLowerCase(), url];
+    })).values()];
+
+    if (uniqueVariantPhotos.length) {
+      setGalleryImages(uniqueVariantPhotos);
+      setSelectedImage(uniqueVariantPhotos[0]);
+      return () => { active = false; };
+    }
+
+    getProductGallery(product.slug)
+      .then((images) => {
+        if (!active) return;
+        const candidates = (images || []).filter((image) => typeof image === 'string' && image.trim());
+        const fallbackImages = candidates.length ? candidates : [product.image].filter(Boolean);
+        const unique = [...new Map(fallbackImages.map((url) => {
+          const parsed = new URL(url, window.location.origin);
+          return [`${parsed.origin}${parsed.pathname}`.toLowerCase(), url];
+        })).values()];
+        setGalleryImages(unique);
+        setSelectedImage(unique[0] || '');
+      })
+      .catch((error) => {
+        console.error('Failed to load product gallery:', error);
+        if (active) {
+          const fallback = [product.image].filter(Boolean);
+          setGalleryImages(fallback);
+          setSelectedImage(fallback[0] || '');
+        }
+      });
+
+    return () => { active = false; };
+  }, [variants, product.slug, product.image, mediaBase, apiBase, selectedColorId, selectedColorImages.join('|'), storeSlug]);
 
   useEffect(() => {
     if (sessionToken) {
@@ -199,40 +529,10 @@ function ProductDetails({ product }) {
   const pickerRef = useRef(null);
   const closeButtonRef = useRef(null);
 
-  useEffect(() => {
-    let active = true;
-
-    getProductGallery(product.slug)
-      .then((images) => {
-        if (!active) return;
-        const uniqueImages = [...new Set(
-          (images || []).filter(
-            (image) => typeof image === 'string' && image.trim()
-          )
-        )];
-        const allImages = uniqueImages.length
-          ? uniqueImages
-          : [product.image].filter(Boolean);
-        setGalleryImages(allImages);
-        setSelectedImage(allImages[0] || '');
-      })
-      .catch((error) => {
-        console.error('Failed to load product gallery:', error);
-        if (active) {
-          const fallback = [product.image].filter(Boolean);
-          setGalleryImages(fallback);
-          setSelectedImage(fallback[0] || '');
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [product.slug, product.image]);
-
   const category = getCategory(product.categorySlug);
-  const stock = stockOf(product);
-  const outOfStock = stock === 0;
+  const stock = hasVariants && selectedVariant ? variantStock : stockOf(product);
+  const variantMustBeSelected = hasVariants && !selectedVariant;
+  const outOfStock = hasVariants ? (selectedVariant ? variantStock === 0 : false) : stock === 0;
   const lowStock = stock > 0 && stock < 3;
 
   const needsDesign = (product.designs || []).length > 0;
@@ -286,10 +586,12 @@ function ProductDetails({ product }) {
   }, [lightboxOpen, currentImageIndex, galleryImages]);
 
   const add = async () => {
-    if (outOfStock || atMax) return;
+    if (outOfStock || atMax || variantMustBeSelected) return;
 
     setCartError('');
-    const result = await addToCart(product.id, designId);
+    // Third argument carries the chosen variant ID. The cart hook/API must accept
+    // and persist this value for variant-level stock and order tracking.
+    const result = await addToCart(product.id, designId, selectedVariant?.variant_id ?? selectedVariant?.id ?? null, 1);
     
     if (result?.reason === 'design-required') {
       setDesignError(true);
@@ -335,7 +637,6 @@ function ProductDetails({ product }) {
               >
                 <SafeImage
                   src={selectedImage || product.image}
-                  fallbackSrc={category?.image}
                   alt={product.name}
                   label={product.name}
                   className="product-img"
@@ -381,7 +682,6 @@ function ProductDetails({ product }) {
                   >
                     <SafeImage
                       src={src}
-                      fallbackSrc={category?.image}
                       alt={`${product.name} image ${index + 1}`}
                       label={product.name}
                     />
@@ -397,7 +697,7 @@ function ProductDetails({ product }) {
             <h1 className="product-page-title">{product.name}</h1>
 
             <p className="product-page-price">
-              {formatPrice(product.price)}
+              {formatPrice(displayPrice)}
               {product.compareAtPrice && (
                 <s>{formatPrice(product.compareAtPrice)}</s>
               )}
@@ -458,6 +758,65 @@ function ProductDetails({ product }) {
               )}
             </div>
 
+            {variantLoading && <p className="product-page-desc" role="status">Loading available options…</p>}
+            {variantError && <p className="field-error" role="alert">{variantError}</p>}
+            {hasVariants && (
+              <section className="product-variant-picker" aria-label="Choose product options" style={{ margin: '18px 0', display: 'grid', gap: '14px' }}>
+                {variantOptions.colors.length > 0 && (
+                  <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                    <legend style={{ fontWeight: 600, marginBottom: 8 }}>Color</legend>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {variantOptions.colors.map((color) => (
+                        <button key={color.color_id} type="button"
+                          onClick={() => { setSelectedColorId(String(color.color_id)); setSelectedSizeId(''); setSelectedFabricId(''); }}
+                          aria-pressed={selectedColorId === String(color.color_id)}
+                          style={{ border: selectedColorId === String(color.color_id) ? '2px solid var(--burgundy)' : '1px solid #ccc', borderRadius: 20, padding: '8px 14px', background: '#fff', cursor: 'pointer' }}>
+                          {color.color_name}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {variantOptions.sizes.length > 0 && (
+                  <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                    <legend style={{ fontWeight: 600, marginBottom: 8 }}>Size</legend>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {variantOptions.sizes.map((size) => (
+                        <button key={size.size_id} type="button"
+                          onClick={() => { setSelectedSizeId(String(size.size_id)); setSelectedFabricId(''); }}
+                          aria-pressed={selectedSizeId === String(size.size_id)}
+                          style={{ border: selectedSizeId === String(size.size_id) ? '2px solid var(--burgundy)' : '1px solid #ccc', borderRadius: 6, minWidth: 44, padding: '8px 12px', background: '#fff', cursor: 'pointer' }}>
+                          {size.size_name}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {variantOptions.fabrics.length > 0 && (
+                  <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                    <legend style={{ fontWeight: 600, marginBottom: 8 }}>Fabric</legend>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {variantOptions.fabrics.map((fabric) => (
+                        <button key={fabric.fabric_id} type="button"
+                          onClick={() => setSelectedFabricId(String(fabric.fabric_id))}
+                          aria-pressed={selectedFabricId === String(fabric.fabric_id)}
+                          style={{ border: selectedFabricId === String(fabric.fabric_id) ? '2px solid var(--burgundy)' : '1px solid #ccc', borderRadius: 20, padding: '8px 14px', background: '#fff', cursor: 'pointer' }}>
+                          {fabric.fabric_name}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {variantMustBeSelected && <p className="field-error" role="status">Please select an available color, size and fabric combination.</p>}
+                {selectedVariant && (
+                  <p className="product-page-stock-note" role="status">
+                    {variantStock > 0 ? `${variantStock} available` : 'This combination is out of stock'}
+                    {selectedVariant.sku ? ` · SKU: ${selectedVariant.sku}` : ''}
+                  </p>
+                )}
+              </section>
+            )}
+
             {description.trim() && (
               hasHtml ? (
                 <div
@@ -515,8 +874,8 @@ function ProductDetails({ product }) {
                 type="button"
                 className={`btn product-page-add${outOfStock ? ' product-page-add--out-of-stock' : ''}`}
                 onClick={add}
-                disabled={outOfStock || atMax}
-                aria-disabled={outOfStock || atMax}
+                disabled={outOfStock || atMax || variantMustBeSelected || variantLoading}
+                aria-disabled={outOfStock || atMax || variantMustBeSelected || variantLoading}
               >
                 {outOfStock
                   ? 'Out of Stock'
@@ -591,7 +950,6 @@ function ProductDetails({ product }) {
               <SafeImage
                 key={selectedImage}
                 src={selectedImage}
-                fallbackSrc={category?.image}
                 alt={`${product.name}, image ${currentImageIndex + 1}`}
                 label={product.name}
                 className="product-lightbox-image"
