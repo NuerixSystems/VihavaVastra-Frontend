@@ -337,7 +337,7 @@ function ProductDetails({ product }) {
     const value = path.trim();
     if (/^(https?:|data:|blob:)/i.test(value)) return value;
 
-    const clean = value.replace(/^\/+/, '');
+    const clean = value.replace(/^\/+/, ''); const normalizedPath = clean.startsWith('images/')   ? clean   : `images/Vihana/${clean}`;
     try {
       if (product.image && /^https?:\/\//i.test(product.image)) {
         const productUrl = new URL(product.image);
