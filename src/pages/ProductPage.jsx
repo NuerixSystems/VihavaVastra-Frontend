@@ -344,7 +344,8 @@ function ProductDetails({ product }) {
         const marker = '/products/';
         const markerIndex = productUrl.pathname.indexOf(marker);
         if (markerIndex >= 0) {
-          const mediaRoot = `${productUrl.origin}${productUrl.pathname.slice(0, markerIndex + 1)}`;
+          const mediaRoot = productUrl.origin;
+          // return new URL(clean, `${mediaRoot}/`).toString();
           return new URL(clean, mediaRoot).toString();
         }
       }
