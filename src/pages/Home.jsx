@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import Carousel from '../components/Carousel';
 import CategoryGrid from '../components/CategoryGrid';
 import Hero from '../components/Hero';
-import OfferBar from '../components/OfferBar';
+import OfferBar from '../OfferBar';
 
 import {
   FeaturedProducts,
