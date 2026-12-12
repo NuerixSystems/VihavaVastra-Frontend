@@ -6,7 +6,6 @@ export const serverCartEnabled = () => Boolean(getToken());
 
 export async function fetchServerCart() {
   if (!serverCartEnabled()) return null;
-
   return api('/cart');
 }
 
@@ -51,9 +50,7 @@ export const serverAddItem = ({
 export const serverUpdateItem = (itemId, qty) =>
   api(`/cart/items/${itemId}`, {
     method: 'PATCH',
-    body: {
-      qty: Number(qty),
-    },
+    body: { qty: Number(qty) },
   });
 
 export const serverRemoveItem = (itemId) =>
