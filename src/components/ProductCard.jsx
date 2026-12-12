@@ -12,6 +12,85 @@ import SafeImage from './SafeImage';
 
 import './ProductCard.css';
 
+// Resolve product and category image URLs
+function resolveProductImage(path) {
+  if (!path || typeof path !== 'string') return '';
+
+  const value = path.trim();
+
+  if (/^(data:|blob:)/i.test(value)) {
+    return value;
+  }
+
+  const mediaBase = 'https://image.nuerix.in';
+  const storeFolder = 'images/Vihana';
+
+  try {
+    // Handle absolute URLs
+    if (/^https?:\/\//i.test(value)) {
+      const url = new URL(value);
+
+      // Only normalize URLs from our image server
+      if (url.hostname === 'image.nuerix.in') {
+        let pathname = url.pathname;
+
+        // Remove accidental /image prefix
+        pathname = pathname.replace(/^\/image\/images\//, '/images/');
+
+        // Add missing store folder for product paths
+        if (pathname.startsWith('/products/')) {
+          pathname = `/${storeFolder}${pathname}`;
+        }
+
+        // Add store folder for images/products paths
+        if (pathname.startsWith('/images/products/')) {
+          pathname = pathname.replace(
+            '/images/products/',
+            `/${storeFolder}/products/`
+          );
+        }
+
+        url.protocol = 'https:';
+        url.pathname = pathname;
+
+        return url.toString();
+      }
+
+      // Keep external image URLs unchanged
+      return value;
+    }
+
+    // Handle relative URLs
+    let clean = value.replace(/^\/+/, '');
+
+    clean = clean.replace(/^image\/images\//, 'images/');
+
+    if (clean.startsWith('images/Vihana/')) {
+      return `${mediaBase}/${clean}`;
+    }
+
+    if (clean.startsWith('images/products/')) {
+      clean = clean.replace(
+        'images/products/',
+        'images/Vihana/products/'
+      );
+      return `${mediaBase}/${clean}`;
+    }
+
+    if (clean.startsWith('products/')) {
+      return `${mediaBase}/${storeFolder}/${clean}`;
+    }
+
+    if (clean.startsWith('images/')) {
+      return `${mediaBase}/${clean}`;
+    }
+
+    return `${mediaBase}/${storeFolder}/${clean}`;
+  } catch (error) {
+    console.warn('Unable to resolve product image URL:', error);
+    return '';
+  }
+}
 
 function getDescriptionPreview(description, maxLength = 120) {
   if (!description || typeof description !== 'string') {
@@ -41,7 +120,6 @@ function getDescriptionPreview(description, maxLength = 120) {
     : `${plain.slice(0, maxLength).trimEnd()}…`;
 }
 
-
 function stockOf(product) {
   const raw =
     product?.stock_quantity ??
@@ -53,7 +131,6 @@ function stockOf(product) {
     ? Math.max(0, Math.floor(quantity))
     : 0;
 }
-
 
 export default function ProductCard({
   product,
@@ -89,29 +166,34 @@ export default function ProductCard({
   const descriptionPreview =
     getDescriptionPreview(product.description);
 
+  // Resolve product and category image URLs
+  const productImage = resolveProductImage(product.image);
+  const categoryImage = resolveProductImage(category?.image);
 
   // Wishlist remains enabled even when the product is out of stock.
   const handleWishlistToggle = () => {
     toggleWishlist(product.id);
   };
 
-
   // Add to cart with login validation and cart redirection.
   const handleAddToCart = async () => {
     if (outOfStock || needsDesign || atMax) return;
 
     setCartError('');
+
     const result = await addToCart(product.id);
+
     if (!result.ok && /variant/i.test(result.message || '')) {
-      // Product needs a size/color choice; let the shopper pick it on the product page.
       navigate(to);
       return;
     }
+
     if (!result.ok && result.reason !== 'login-required') {
-      setCartError(result.message || 'Could not add this item to your cart.');
+      setCartError(
+        result.message || 'Could not add this item to your cart.'
+      );
     }
   };
-
 
   return (
     <article
@@ -124,7 +206,6 @@ export default function ProductCard({
     >
       <div className="product-media">
 
-
         {linkImageToProduct ? (
           <Link
             to={to}
@@ -132,8 +213,8 @@ export default function ProductCard({
             aria-label={`View ${product.name}`}
           >
             <SafeImage
-              src={product.image}
-              fallbackSrc={category?.image}
+              src={productImage}
+              fallbackSrc={categoryImage}
               alt={product.name}
               label={product.name}
               className="product-img"
@@ -142,8 +223,8 @@ export default function ProductCard({
           </Link>
         ) : (
           <SafeImage
-            src={product.image}
-            fallbackSrc={category?.image}
+            src={productImage}
+            fallbackSrc={categoryImage}
             alt={product.name}
             label={product.name}
             className="product-img"
@@ -176,7 +257,6 @@ export default function ProductCard({
         </button>
 
       </div>
-
 
       <div className="product-info">
 
@@ -228,7 +308,6 @@ export default function ProductCard({
             </span>
           )}
 
-          {/* Add to Cart button appears in normal and compact cards */}
           {outOfStock ? (
             <button
               type="button"
@@ -257,9 +336,14 @@ export default function ProductCard({
           )}
 
         </div>
-        {cartError && <p className="field-error" role="alert">{cartError}</p>}
-      </div>
 
+        {cartError && (
+          <p className="field-error" role="alert">
+            {cartError}
+          </p>
+        )}
+
+      </div>
     </article>
   );
 }
