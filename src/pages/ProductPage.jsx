@@ -188,14 +188,102 @@ function optionsFromVariantRows(rows, type) {
   }, []);
 }
 
+
+// Normalize Vihana storefront image paths to the media server's public folder.
+// Supports:
+//   products/55/220/file.jpg
+//   /products/55/220/file.jpg
+//   /image/images/Vihana/products/...
+//   /images/Vihana/products/...
+// Absolute URLs from other hosts are left unchanged.
+function resolveStorefrontMediaUrl(path, mediaBase, productImage) {
+  if (!path || typeof path !== 'string') return '';
+
+  const value = path.trim();
+  if (/^(data:|blob:)/i.test(value)) return value;
+
+  const configuredBase = (mediaBase || '').replace(/\/+$/, '');
+  let mediaOrigin = configuredBase;
+
+  // Use the configured media host for relative paths. If it is not configured,
+  // try the host from the product's existing absolute image URL.
+  if (!mediaOrigin && productImage && /^https?:\/\//i.test(productImage)) {
+    try {
+      mediaOrigin = new URL(productImage).origin;
+    } catch {
+      // Fall through to the default media host.
+    }
+  }
+  if (!mediaOrigin) mediaOrigin = 'https://image.nuerix.in';
+
+  let pathname = value;
+  let suffix = '';
+
+  if (/^https?:\/\//i.test(value)) {
+    let parsed;
+    try {
+      parsed = new URL(value);
+    } catch {
+      return value;
+    }
+
+    // Do not rewrite images hosted by an unrelated external provider.
+    let configuredOrigin = '';
+    try {
+      configuredOrigin = new URL(mediaOrigin).origin;
+    } catch {
+      configuredOrigin = '';
+    }
+    if (configuredOrigin && parsed.origin !== configuredOrigin) return value;
+
+    mediaOrigin = parsed.origin;
+    pathname = parsed.pathname;
+    suffix = `${parsed.search}${parsed.hash}`;
+  } else {
+    const suffixIndex = value.search(/[?#]/);
+    if (suffixIndex >= 0) {
+      pathname = value.slice(0, suffixIndex);
+      suffix = value.slice(suffixIndex);
+    }
+  }
+
+  pathname = pathname.replace(/^\/+/, '').replace(/\\/g, '/');
+
+  // Remove the accidental legacy "/image/" prefix, if present.
+  pathname = pathname.replace(/^image\/+/i, '');
+
+  const lowerPath = pathname.toLowerCase();
+
+  if (lowerPath.startsWith('images/vihana/')) {
+    // Already has the correct Vihana media folder.
+  } else if (lowerPath.startsWith('images/products/') ||
+             lowerPath.startsWith('images/categories/')) {
+    pathname = `images/Vihana/${pathname.slice('images/'.length)}`;
+  } else if (lowerPath.startsWith('vihana/')) {
+    pathname = `images/${pathname}`;
+  } else if (lowerPath.startsWith('products/') ||
+             lowerPath.startsWith('categories/')) {
+    pathname = `images/Vihana/${pathname}`;
+  } else if (lowerPath.startsWith('images/')) {
+    // Preserve other already-rooted image paths.
+  } else {
+    pathname = `images/Vihana/${pathname}`;
+  }
+
+  return new URL(`${pathname}${suffix}`, `${mediaOrigin}/`).toString();
+}
+
 function ProductDetails({ product }) {
+  const mediaBase = (import.meta.env.VITE_MEDIA_BASE || 'https://image.nuerix.in').trim().replace(/\/+$/, '');
+  const resolveMediaUrl = (path) => resolveStorefrontMediaUrl(path, mediaBase, product?.image);
+
   const { toggleWishlist, isWishlisted, isAtMax, maxQty } = useStore();
   const { open, setCheckoutAddress } = useUI();
   const addToCart = useAddToCart();
   const navigate = useNavigate();
 
   const [galleryImages, setGalleryImages] = useState([]);
-  const [selectedImage, setSelectedImage] = useState(product.image || '');
+  const [selectedImage, setSelectedImage] = useState(() => resolveMediaUrl(product.image) || '');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [designId, setDesignId] = useState(null);
   const [designError, setDesignError] = useState(false);
@@ -327,35 +415,7 @@ function ProductDetails({ product }) {
   )
     ? parsedVariantPrice
     : product.price;
-  const mediaBase = (import.meta.env.VITE_MEDIA_BASE || '').replace(/\/$/, '');
 
-  // Build relative variant paths from the same media host/folder as the
-  // product's known-good absolute image URL. This avoids accidentally sending
-  // image paths to the API host (which can make SafeImage show the same fallback).
-  const resolveMediaUrl = (path) => {
-    if (!path || typeof path !== 'string') return '';
-    const value = path.trim();
-    if (/^(https?:|data:|blob:)/i.test(value)) return value;
-
-    const clean = value.replace(/^\/+/, ''); const normalizedPath = clean.startsWith('images/')   ? clean   : `images/Vihana/${clean}`;
-    try {
-      if (product.image && /^https?:\/\//i.test(product.image)) {
-        const productUrl = new URL(product.image);
-        const marker = '/products/';
-        const markerIndex = productUrl.pathname.indexOf(marker);
-        if (markerIndex >= 0) {
-          const mediaRoot = productUrl.origin;
-          // return new URL(clean, `${mediaRoot}/`).toString();
-          return new URL(clean, mediaRoot).toString();
-        }
-      }
-    } catch (error) {
-      console.warn('Could not derive product media root:', error);
-    }
-
-    if (mediaBase) return `${mediaBase}/${clean}`;
-    return `${apiBase}/${clean}`;
-  };
   // Build a strictly color-scoped gallery. Prefer the color NAME when the
   // variant row includes it (some storefront APIs expose a different ID shape
   // from variant-options); otherwise compare normalized color IDs. Never use
@@ -466,7 +526,9 @@ function ProductDetails({ product }) {
       .then((images) => {
         if (!active) return;
         const candidates = (images || []).filter((image) => typeof image === 'string' && image.trim());
-        const fallbackImages = candidates.length ? candidates : [product.image].filter(Boolean);
+        const fallbackImages = (candidates.length ? candidates : [product.image])
+          .map(resolveMediaUrl)
+          .filter(Boolean);
         const unique = [...new Map(fallbackImages.map((url) => {
           const parsed = new URL(url, window.location.origin);
           return [`${parsed.origin}${parsed.pathname}`.toLowerCase(), url];
@@ -477,7 +539,7 @@ function ProductDetails({ product }) {
       .catch((error) => {
         console.error('Failed to load product gallery:', error);
         if (active) {
-          const fallback = [product.image].filter(Boolean);
+          const fallback = [resolveMediaUrl(product.image)].filter(Boolean);
           setGalleryImages(fallback);
           setSelectedImage(fallback[0] || '');
         }
@@ -637,7 +699,7 @@ function ProductDetails({ product }) {
                 aria-label={`Enlarge ${product.name} images`}
               >
                 <SafeImage
-                  src={selectedImage || product.image}
+                  src={selectedImage || resolveMediaUrl(product.image)}
                   alt={product.name}
                   label={product.name}
                   className="product-img"
