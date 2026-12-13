@@ -13,7 +13,7 @@ export default function Hero({ products = [] }) {
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-inner container">
         <div className="hero-copy">
-          <p className="hero-kicker"><span aria-hidden="true" />Vihana Vastra · Timeless Sarees</p>
+          <p className="hero-kicker"><span aria-hidden="true" />Vihana Vastra – Online Store for Women's Clothing and Fashion Apparel.</p>
           <h1 id="hero-title">Drape yourself in <em>timeless elegance.</em></h1>
           <p className="hero-text">Discover beautiful sarees for celebrations, cherished moments and everyday grace.</p>
           <div className="hero-actions">
