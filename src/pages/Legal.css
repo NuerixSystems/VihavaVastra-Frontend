@@ -169,3 +169,28 @@
     flex-direction: column;
   }
 }
+
+
+/* Remove unwanted top empty space */
+
+.legal-page-wrapper {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.legal-page-wrapper .privacy-hero {
+  margin-top: 0 !important;
+  padding-top: 35px !important;
+}
+
+/* Remove default heading/paragraph spacing */
+.legal-page-wrapper .privacy-hero-content > *:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  .legal-page-wrapper .privacy-hero {
+    padding-top: 25px !important;
+  }
+}
+
