@@ -1,249 +1,171 @@
-.legal-page { max-width: 720px; }
-.legal-text { color: var(--muted); line-height: 1.7; margin: 0 0 24px; }
-.draft-notice {
-  margin: 0 0 20px; padding: 12px 16px; border-radius: var(--radius); border: 1px dashed var(--gold);
-  background: var(--cream); color: var(--burgundy); font-size: .95rem;
-}
 
-.privacy-policy-page {
+/* Legal pages */
+
+.legal-page-wrapper {
   padding-bottom: 80px;
   background: linear-gradient(135deg, var(--page), var(--cream));
 }
 
 .privacy-hero {
-  padding: 88px 0 82px;
-  background: linear-gradient(135deg, var(--burgundy-deep), var(--burgundy));
+  padding: 75px 0 70px;
+  background: linear-gradient(
+    135deg,
+    var(--burgundy-deep),
+    var(--burgundy)
+  );
   border-bottom: 3px solid var(--gold);
 }
 
 .privacy-hero-content {
-  max-width: 900px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 0 24px;
 }
 
-.privacy-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: 18px;
-  padding: 7px 16px;
-  border: 1px solid rgba(217, 191, 142, .35);
-  border-radius: 999px;
-  background: rgba(217, 191, 142, .14);
-  color: var(--champagne);
-  font-size: .78rem;
-  font-weight: 600;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
 .privacy-hero-title {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   color: var(--cream);
-  font-size: clamp(2.4rem, 5vw, 3.2rem);
+  font-size: clamp(2.2rem, 5vw, 3.2rem);
 }
 
 .privacy-updated {
   margin: 0;
-  color: rgba(245, 237, 226, .78);
-  font-size: .98rem;
+  color: rgba(245, 237, 226, .8);
+  line-height: 1.7;
 }
 
 .privacy-content-section {
-  padding-top: 64px;
+  padding: 55px 24px 0;
 }
 
 .privacy-content {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 44px 36px;
+  max-width: 1000px;
+  margin: auto;
+  padding: 45px;
   border: 1px solid rgba(90, 31, 54, .08);
   border-radius: 16px;
   background: var(--paper);
-  box-shadow: 0 10px 40px rgba(63, 20, 38, .08);
+  box-shadow: 0 10px 40px rgba(63, 20, 38, .07);
 }
 
 .privacy-policy {
-  min-width: 0;
   color: var(--muted);
+  line-height: 1.8;
 }
 
 .privacy-policy__intro {
-  margin: 0 0 32px;
-  padding-bottom: 28px;
+  margin-bottom: 32px;
+  padding-bottom: 25px;
   border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  line-height: 1.85;
 }
 
-.privacy-policy a {
-  color: var(--burgundy);
-  text-decoration: underline;
-  text-decoration-color: var(--gold);
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-}
-
-.privacy-policy__sections {
-  display: block;
+.privacy-policy__intro p {
+  margin: 0 0 12px;
 }
 
 .privacy-policy__section {
-  margin: 0 0 28px;
-  padding: 0 0 28px;
+  margin-bottom: 30px;
+  padding-bottom: 28px;
   border-bottom: 1px solid rgba(90, 31, 54, .1);
 }
 
 .privacy-policy__section:last-child {
+  border-bottom: none;
   margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: 0;
 }
 
 .privacy-policy__section h2 {
-  margin: 0 0 14px;
+  margin: 0 0 15px;
   color: var(--burgundy);
-  font-size: clamp(1.4rem, 3vw, 1.7rem);
+  font-size: clamp(1.25rem, 3vw, 1.55rem);
+  line-height: 1.4;
 }
 
 .privacy-policy__section p {
-  margin: 0 0 12px;
-  line-height: 1.8;
-}
-
-.privacy-policy__section p:last-child {
-  margin-bottom: 0;
+  margin: 0 0 13px;
 }
 
 .privacy-policy__section ul {
   display: grid;
-  gap: 8px;
-  margin: 12px 0 16px;
-  padding-left: 22px;
-  line-height: 1.8;
-}
-
-.privacy-policy__contact address {
-  font-style: normal;
-}
-
-.privacy-policy__contact {
-  margin: 0;
-  padding: 28px;
-  border: 1px solid rgba(90, 31, 54, .12);
-  border-radius: 14px;
-  background: linear-gradient(135deg, var(--page), #fff);
-}
-
-.privacy-policy__contact h2 {
-  margin-bottom: 12px;
-}
-
-.privacy-policy__contact > p {
-  color: var(--muted);
-}
-
-.privacy-contact-details {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 20px;
-}
-
-.privacy-contact-card {
-  display: grid;
-  align-content: center;
   gap: 10px;
-  min-width: 0;
-  min-height: 106px;
-  padding: 18px 20px;
-  border: 1px solid rgba(90, 31, 54, .12);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .76);
+  margin: 15px 0 0;
+  padding-left: 23px;
 }
 
-.privacy-contact-card__label {
-  color: var(--muted);
-  font-size: .82rem;
-  font-weight: 700;
-  letter-spacing: .07em;
-  text-transform: uppercase;
+.privacy-policy__section li {
+  padding-left: 5px;
 }
 
-.privacy-contact-card__value {
-  min-width: 0;
-  color: var(--burgundy-deep);
-  font-size: clamp(1rem, 2vw, 1.2rem);
-  font-weight: 600;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
+.privacy-policy__section li::marker {
+  color: var(--gold);
 }
 
-.privacy-contact-card a.privacy-contact-card__value {
-  text-decoration-color: rgba(184, 147, 90, .7);
+.legal-commitment {
+  padding: 28px;
+  border: 1px solid rgba(184, 147, 90, .35);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--cream), #fff);
 }
 
-.privacy-policy__contact .privacy-contact-address {
-  margin: 18px 0 0;
-  color: var(--muted);
-  line-height: 1.8;
-}
-
-.privacy-contact-address strong {
+.legal-thank-you {
+  margin-top: 22px !important;
   color: var(--burgundy);
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
-.terms-page .privacy-contact-details {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.legal-thank-you span {
+  color: #b74757;
+}
+
+.legal-contact-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 35px;
+  padding-top: 25px;
+  border-top: 1px solid var(--line);
+}
+
+.legal-contact-link p {
+  margin: 0;
+  color: var(--muted);
 }
 
 @media (max-width: 600px) {
-  .privacy-policy-page {
-    padding-bottom: 48px;
+  .legal-page-wrapper {
+    padding-bottom: 45px;
   }
 
   .privacy-hero {
-    padding: 58px 0 54px;
+    padding: 55px 0;
   }
 
   .privacy-hero-content {
-    padding: 0 4px;
-  }
-
-  .privacy-eyebrow {
-    margin-bottom: 14px;
+    padding: 0 20px;
   }
 
   .privacy-content-section {
-    padding-top: 28px;
+    padding: 25px 14px 0;
   }
 
   .privacy-content {
-    padding: 28px 20px;
+    padding: 25px 19px;
     border-radius: 12px;
   }
 
   .privacy-policy__section {
-    margin-bottom: 24px;
-    padding-bottom: 24px;
+    margin-bottom: 23px;
+    padding-bottom: 22px;
   }
 
-  .privacy-policy__contact {
-    padding: 22px 18px;
+  .legal-commitment {
+    padding: 22px 17px;
   }
 
-  .privacy-contact-details {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    margin-top: 16px;
-  }
-
-  .terms-page .privacy-contact-details {
-    grid-template-columns: 1fr;
-  }
-
-  .privacy-contact-card {
-    min-height: 88px;
-    padding: 16px;
+  .legal-contact-link {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
