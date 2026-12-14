@@ -3,11 +3,11 @@
 export const BRAND = {
   name: 'Vihana Vastra',
   tagline: ['Elegance', 'In Every Drape'],
-  email: '',
+  email: 'info@vihana.com',
   currency: 'INR',
-  phone: '',
-  whatsapp: '',
-  instagramUrl: '',
+  phone: '9962114405',
+  whatsapp: '9962114405',
+  instagramUrl: 'https://www.instagram.com/vihana761029?knvt=emhlaG40M2x6NWhk',
   instagramHandle: '',
   description: 'A celebration of timeless Indian sarees, graceful drapes and the beauty of tradition.',
 };
