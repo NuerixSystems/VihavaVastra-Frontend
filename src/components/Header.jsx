@@ -6,7 +6,7 @@ import { useUI } from '../context/UIContext';
 import { useIsLoggedIn } from '../hooks/useIsLoggedIn';
 import { searchSuggestions } from '../services/catalog';
 import { formatPrice } from '../utils/format';
-import { HeartIcon, MenuIcon, SearchIcon, UserIcon, CartIcon } from './Icons';
+import { HeartIcon, MenuIcon, CloseIcon, SearchIcon, UserIcon, CartIcon } from './Icons';
 import BackButton from './BackButton';
 import './Header.css';
 
@@ -66,7 +66,8 @@ function IconLink({ label, to, count, active, className = '', children }) {
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { open } = useUI();
+  const { open, close, panel } = useUI();
+  const menuOpen = panel === 'menu';
   const { cartCount, wishlistCount } = useStore();
   const loggedIn = useIsLoggedIn();
   const [searchQuery, setSearchQuery] = useState('');
@@ -100,9 +101,6 @@ export default function Header() {
       <div className="header-bar container">
         <div className="header-lead">
           <BackButton />
-          <IconButton label="Open menu" onClick={() => open('menu')} className="menu-btn">
-            <MenuIcon />
-          </IconButton>
         </div>
 
         <Link to="/" className="brand" aria-label={`${BRAND.name} — home`}>
@@ -160,6 +158,7 @@ export default function Header() {
                       <span className="suggestion-price">{formatPrice(product.price)}</span>
                     </Link>
                   ))}
+                  
                 </div>
               )}
             </div>
@@ -167,10 +166,6 @@ export default function Header() {
         </div>
 
         <div className="header-actions">
-          {/* Phones open the full-screen search panel instead of the inline field */}
-          <IconButton label="Search" onClick={() => open('search')} className="search-toggle">
-            <SearchIcon size={24} />
-          </IconButton>
           <IconButton label={loggedIn ? 'My Account' : 'Log in'} onClick={handleAccount} className="account-btn">
             <UserIcon size={24} />
           </IconButton>
@@ -179,6 +174,14 @@ export default function Header() {
           </IconLink>
           <IconButton label="Cart" onClick={() => open('cart')} count={cartCount} className="cart-btn">
             <CartIcon size={24} />
+          </IconButton>
+          {/* Phone-only: hamburger on the right that turns into an X while the menu is open */}
+          <IconButton
+            label={menuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => (menuOpen ? close() : open('menu'))}
+            className={`menu-btn${menuOpen ? ' is-open' : ''}`}
+          >
+            {menuOpen ? <CloseIcon size={26} /> : <MenuIcon size={26} />}
           </IconButton>
         </div>
       </div>

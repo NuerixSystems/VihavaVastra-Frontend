@@ -55,3 +55,53 @@
 .product-add--out-of-stock, .product-add--out-of-stock:disabled { opacity: 1; background: var(--cream); border-color: var(--line); color: var(--muted); }
 
 @media (min-width: 640px) { .product-info { padding: 14px 16px 16px; } .product-name { font-size: 1rem; } }
+
+
+/* Product actions: Add to cart + product-specific WhatsApp enquiry */
+.product-card-actions {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.product-card-actions .product-add {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  min-height: 44px;
+  padding-inline: 8px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.product-whatsapp-btn {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #25D366;
+  border-radius: 999px;
+  background: #25D366;
+  color: #fff;
+  text-decoration: none;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.product-whatsapp-btn svg { width: 21px; height: 21px; display: block; }
+.product-whatsapp-btn:hover,
+.product-whatsapp-btn:focus-visible { background: #1ebe5d; color: #fff; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(37,211,102,.25); }
+.product-card-actions .product-add--out-of-stock { flex: 1 1 100%; }
+@media (max-width: 420px) {
+  .product-grid { gap: 16px 9px; }
+  .product-info { padding: 10px 9px 12px; }
+  .product-name { font-size: .88rem; }
+  .product-price { font-size: 1rem; }
+  .product-card-actions { gap: 6px; }
+  .product-card-actions .product-add { font-size: .78rem; min-height: 42px; }
+  .product-whatsapp-btn { flex-basis: 40px; width: 40px; min-width: 40px; min-height: 42px; }
+}

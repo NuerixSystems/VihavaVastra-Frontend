@@ -4,6 +4,7 @@ import RecommendedProducts from '../components/RecommendedProducts';
 import ReviewsSection from '../components/ReviewsSection';
 import SafeImage from '../components/SafeImage';
 import { HeartIcon } from '../components/Icons';
+import { BRAND } from '../config';
 import { useStore } from '../context/StoreContext';
 import { useUI } from '../context/UIContext';
 import { useAddToCart } from '../hooks/useAddToCart';
@@ -299,6 +300,7 @@ function ProductDetails({ product }) {
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   
   const session = getSession();
   const sessionToken = session?.token;
@@ -606,6 +608,11 @@ function ProductDetails({ product }) {
   const description = product.description || '';
   const hasHtml = /<\/?[a-z][\s\S]*>/i.test(description);
   const safeDescription = sanitizeDescriptionHtml(description);
+  const whatsappNumber = String(BRAND.whatsapp || BRAND.phone || '').replace(/\D/g, '');
+  const whatsappMessage = `Hi ${BRAND.name || 'Vihana Vastra'}, I am interested in ${product.name}. Please share more details.`;
+  const whatsappUrl = whatsappNumber
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`
+    : `https://wa.me/?text=${encodeURIComponent(whatsappMessage)}`;
 
   const currentImageIndex = Math.max(
     0,
@@ -675,22 +682,9 @@ function ProductDetails({ product }) {
   return (
     <div className="container">
       <section className="section product-page">
-        <nav className="crumbs" aria-label="Breadcrumb">
-          <Link to="/">Home</Link> / <Link to="/shop">Shop</Link>
-          {category && (
-            <>
-              {' / '}
-              <Link to={`/category/${category.slug}`}>
-                {category.name}
-              </Link>
-            </>
-          )}
-          {' / '}
-          <span aria-current="page">{product.name}</span>
-        </nav>
-
         <div className="product-page-layout">
-          <div className="product-page-gallery">
+          <div className="product-page-visual-column">
+          <div className="product-page-gallery product-page-gallery--side-thumbs">
             <div className="product-page-media">
               <button
                 type="button"
@@ -708,6 +702,16 @@ function ProductDetails({ product }) {
                 <span className="product-image-zoom-hint">
                   Click to enlarge
                 </span>
+              </button>
+
+              <button
+                type="button"
+                className={`product-image-wishlist${wished ? ' is-on' : ''}`}
+                onClick={handleWishlistToggle}
+                aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
+                aria-pressed={wished}
+              >
+                <HeartIcon size={21} fill={wished ? 'currentColor' : 'none'} />
               </button>
 
               {product.tag && !outOfStock && (
@@ -754,17 +758,84 @@ function ProductDetails({ product }) {
             )}
           </div>
 
-          <div className="product-page-info">
-            {category && <p className="product-cat">{category.name}</p>}
-
-            <h1 className="product-page-title">{product.name}</h1>
-
-            <p className="product-page-price">
-              {formatPrice(displayPrice)}
-              {product.compareAtPrice && (
-                <s>{formatPrice(product.compareAtPrice)}</s>
+          {variantLoading && <p className="product-page-desc" role="status">Loading available options…</p>}
+          {variantError && <p className="field-error" role="alert">{variantError}</p>}
+          {hasVariants && (
+            <section className="product-variant-picker" aria-label="Choose product options">
+              {variantOptions.colors.length > 0 && (
+                <fieldset className="product-variant-fieldset">
+                  <legend>Color</legend>
+                  <div className="product-variant-options">
+                    {variantOptions.colors.map((color) => (
+                      <button key={color.color_id} type="button" className={`variant-choice${selectedColorId === String(color.color_id) ? ' is-selected' : ''}`}
+                        onClick={() => { setSelectedColorId(String(color.color_id)); setSelectedSizeId(''); setSelectedFabricId(''); }}
+                        aria-pressed={selectedColorId === String(color.color_id)}>
+                        {color.color_name}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
               )}
-            </p>
+              {variantOptions.sizes.length > 0 && (
+                <fieldset className="product-variant-fieldset">
+                  <legend>Size</legend>
+                  <div className="product-variant-options">
+                    {variantOptions.sizes.map((size) => (
+                      <button key={size.size_id} type="button" className={`variant-choice variant-choice--size${selectedSizeId === String(size.size_id) ? ' is-selected' : ''}`}
+                        onClick={() => { setSelectedSizeId(String(size.size_id)); setSelectedFabricId(''); }}
+                        aria-pressed={selectedSizeId === String(size.size_id)}>
+                        {size.size_name}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              {variantOptions.fabrics.length > 0 && (
+                <fieldset className="product-variant-fieldset">
+                  <legend>Fabric</legend>
+                  <div className="product-variant-options">
+                    {variantOptions.fabrics.map((fabric) => (
+                      <button key={fabric.fabric_id} type="button" className={`variant-choice${selectedFabricId === String(fabric.fabric_id) ? ' is-selected' : ''}`}
+                        onClick={() => setSelectedFabricId(String(fabric.fabric_id))}
+                        aria-pressed={selectedFabricId === String(fabric.fabric_id)}>
+                        {fabric.fabric_name}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              {variantMustBeSelected && (
+                <p className="field-error product-variant-hint" role="status">
+                  Please select {[
+                    variantOptions.colors.length ? 'a color' : '',
+                    variantOptions.sizes.length ? 'a size' : '',
+                    variantOptions.fabrics.length ? 'a fabric' : '',
+                  ].filter(Boolean).join(' and ')}.
+                </p>
+              )}
+              {selectedVariant && (
+                <p className="product-page-stock-note" role="status">
+                  {variantStock > 0 ? `${variantStock} available` : 'This combination is out of stock'}
+                  {selectedVariant.sku ? ` · SKU: ${selectedVariant.sku}` : ''}
+                </p>
+              )}
+            </section>
+          )}
+          </div>
+
+          <div className="product-page-info">
+            <div className="product-page-head">
+              {category && <p className="product-cat">{category.name}</p>}
+
+              <h1 className="product-page-title">{product.name}</h1>
+
+              <p className="product-page-price">
+                {formatPrice(displayPrice)}
+                {product.compareAtPrice && (
+                  <s>{formatPrice(product.compareAtPrice)}</s>
+                )}
+              </p>
+            </div>
 
             {lowStock && (
               <p className="product-page-stock-note" role="status">
@@ -821,76 +892,27 @@ function ProductDetails({ product }) {
               )}
             </div>
 
-            {variantLoading && <p className="product-page-desc" role="status">Loading available options…</p>}
-            {variantError && <p className="field-error" role="alert">{variantError}</p>}
-            {hasVariants && (
-              <section className="product-variant-picker" aria-label="Choose product options" style={{ margin: '18px 0', display: 'grid', gap: '14px' }}>
-                {variantOptions.colors.length > 0 && (
-                  <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                    <legend style={{ fontWeight: 600, marginBottom: 8 }}>Color</legend>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                      {variantOptions.colors.map((color) => (
-                        <button key={color.color_id} type="button"
-                          onClick={() => { setSelectedColorId(String(color.color_id)); setSelectedSizeId(''); setSelectedFabricId(''); }}
-                          aria-pressed={selectedColorId === String(color.color_id)}
-                          style={{ border: selectedColorId === String(color.color_id) ? '2px solid var(--burgundy)' : '1px solid #ccc', borderRadius: 20, padding: '8px 14px', background: '#fff', cursor: 'pointer' }}>
-                          {color.color_name}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-                {variantOptions.sizes.length > 0 && (
-                  <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                    <legend style={{ fontWeight: 600, marginBottom: 8 }}>Size</legend>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                      {variantOptions.sizes.map((size) => (
-                        <button key={size.size_id} type="button"
-                          onClick={() => { setSelectedSizeId(String(size.size_id)); setSelectedFabricId(''); }}
-                          aria-pressed={selectedSizeId === String(size.size_id)}
-                          style={{ border: selectedSizeId === String(size.size_id) ? '2px solid var(--burgundy)' : '1px solid #ccc', borderRadius: 6, minWidth: 44, padding: '8px 12px', background: '#fff', cursor: 'pointer' }}>
-                          {size.size_name}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-                {variantOptions.fabrics.length > 0 && (
-                  <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                    <legend style={{ fontWeight: 600, marginBottom: 8 }}>Fabric</legend>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                      {variantOptions.fabrics.map((fabric) => (
-                        <button key={fabric.fabric_id} type="button"
-                          onClick={() => setSelectedFabricId(String(fabric.fabric_id))}
-                          aria-pressed={selectedFabricId === String(fabric.fabric_id)}
-                          style={{ border: selectedFabricId === String(fabric.fabric_id) ? '2px solid var(--burgundy)' : '1px solid #ccc', borderRadius: 20, padding: '8px 14px', background: '#fff', cursor: 'pointer' }}>
-                          {fabric.fabric_name}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-                {variantMustBeSelected && <p className="field-error" role="status">Please select an available color, size and fabric combination.</p>}
-                {selectedVariant && (
-                  <p className="product-page-stock-note" role="status">
-                    {variantStock > 0 ? `${variantStock} available` : 'This combination is out of stock'}
-                    {selectedVariant.sku ? ` · SKU: ${selectedVariant.sku}` : ''}
-                  </p>
-                )}
-              </section>
-            )}
+
 
             {description.trim() && (
-              hasHtml ? (
-                <div
-                  className="product-page-desc product-rich-description"
-                  dangerouslySetInnerHTML={{
-                    __html: safeDescription,
-                  }}
-                />
-              ) : (
-                <p className="product-page-desc">{description}</p>
-              )
+              <div className={`product-description-wrap${descriptionExpanded ? ' is-expanded' : ''}`}>
+                {hasHtml ? (
+                  <div
+                    className="product-page-desc product-rich-description product-description-content"
+                    dangerouslySetInnerHTML={{ __html: safeDescription }}
+                  />
+                ) : (
+                  <p className="product-page-desc product-description-content">{description}</p>
+                )}
+                <button
+                  type="button"
+                  className="product-description-more"
+                  onClick={() => setDescriptionExpanded((value) => !value)}
+                  aria-expanded={descriptionExpanded}
+                >
+                  {descriptionExpanded ? 'Less' : 'More'}
+                </button>
+              </div>
             )}
 
             {needsDesign && (
@@ -932,7 +954,7 @@ function ProductDetails({ product }) {
               </fieldset>
             )}
 
-            <div className="product-page-actions">
+            <div className="product-page-actions product-page-actions--purchase">
               <button
                 type="button"
                 className={`btn product-page-add${outOfStock ? ' product-page-add--out-of-stock' : ''}`}
@@ -944,23 +966,21 @@ function ProductDetails({ product }) {
                   ? 'Out of Stock'
                   : atMax
                     ? 'Maximum in cart'
-                    : 'Add to cart'}
+                    : 'Add to Cart'}
               </button>
 
-              <button
-                type="button"
-                className={`btn btn--ghost product-page-wish ${
-                  wished ? 'is-on' : ''
-                }`}
-                aria-pressed={wished}
-                onClick={handleWishlistToggle}
+              <a
+                className="btn product-page-whatsapp"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Enquire about ${product.name} on WhatsApp`}
               >
-                <HeartIcon
-                  size={20}
-                  fill={wished ? 'currentColor' : 'none'}
-                />
-                {wished ? 'Saved' : 'Save'}
-              </button>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6-3.5-8.3ZM12.2 21.6h-.1c-1.7 0-3.4-.5-4.9-1.3l-.4-.2-3.9 1 1-3.8-.3-.4a9.7 9.7 0 0 1-1.5-5.1c0-5.4 4.4-9.8 9.9-9.8 2.6 0 5.1 1 7 2.9a9.8 9.8 0 0 1 2.9 7c0 5.4-4.4 9.7-9.7 9.7Zm5.4-7.3c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.2-1.3-.8-.7-1.3-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.6-1.5-.9-2-.2-.5-.5-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.3 3.9.6.3 1.1.4 1.5.6.6.2 1.2.2 1.7.1.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.2-1.3-.1-.1-.3-.2-.6-.3Z" />
+                </svg>
+                WhatsApp
+              </a>
             </div>
             {cartError && <p className="field-error" role="alert">{cartError}</p>}
 
