@@ -1,7 +1,4 @@
 
-// Vihana Vastra storefront configuration.
-// Public storefront calls are restricted by the backend to Vihana tenant 55.
-
 export const BRAND = {
   name: 'Vihana Vastra',
   tagline: ['Elegance', 'In Every Drape'],
@@ -11,8 +8,7 @@ export const BRAND = {
   whatsapp: '9962114405',
   instagramUrl: 'https://www.instagram.com/vihana761029?knvt=emhlaG40M2x6NWhk',
   instagramHandle: '',
-  description:
-    'A celebration of timeless Indian sarees, graceful drapes and the beauty of tradition.',
+  description: 'A celebration of timeless Indian sarees, graceful drapes and the beauty of tradition.',
 };
 
 export const UPI = {
@@ -24,12 +20,8 @@ export const UPI = {
 
 export const CRM = {
   tenantId: 55,
-  apiUrl: (import.meta.env.VITE_CRM_API_URL || '/api/stores/vihana')
-    .trim()
-    .replace(/\/+$/, ''),
-  mediaUrl: (import.meta.env.VITE_MEDIA_BASE || '')
-    .trim()
-    .replace(/\/+$/, ''),
+  apiUrl: (import.meta.env.VITE_CRM_API_URL || '/api/stores/vihana').trim().replace(/\/+$/, ''),
+  mediaUrl: (import.meta.env.VITE_MEDIA_BASE || '').trim().replace(/\/+$/, ''),
 };
 
 export const GOOGLE_CLIENT_ID = '';
@@ -53,7 +45,7 @@ export const FOOTER_CARE_LINKS = [
 ];
 
 // ------------------------------------
-// WHATSAPP MESSAGE CONFIGURATION
+// WHATSAPP CONFIGURATION
 // ------------------------------------
 
 const getWhatsAppNumber = () => BRAND.whatsapp.replace(/\D/g, '');
@@ -62,7 +54,7 @@ const createWhatsAppUrl = (message) => {
   return `https://wa.me/${getWhatsAppNumber()}?text=${encodeURIComponent(message)}`;
 };
 
-// General WhatsApp message - Footer
+// Footer - General enquiry message
 
 export const getWhatsAppUrl = () => {
   const message = `Hi ${BRAND.name}! 👋
@@ -74,14 +66,16 @@ Thank you! 😊`;
   return createWhatsAppUrl(message);
 };
 
-// Product-specific WhatsApp message
+// Product - Individual product enquiry message
 
 export const getProductWhatsAppUrl = (product) => {
-  const productName =
-    product?.name || product?.title || 'this product';
+  const productName = product?.name || product?.title || 'this product';
 
   const productPrice =
-    product?.price ?? product?.selling_price ?? product?.sale_price;
+    product?.price ??
+    product?.selling_price ??
+    product?.sale_price ??
+    product?.sellingPrice;
 
   const productSlug = product?.slug;
 
