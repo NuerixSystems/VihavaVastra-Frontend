@@ -12,6 +12,37 @@
 .footer-all-btn { color: var(--gold-300); font-weight: 500; }
 .rotate-icon { transform: rotate(-90deg); }
 
+.product-whatsapp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border: 1px solid #25D366;
+  border-radius: 50%;
+  color: #ffffff;
+  background: #25D366;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.product-whatsapp-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.25);
+}
+
+.product-whatsapp-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-whatsapp-btn {
+    transition: none;
+  }
+}
+
 .footer-social { display: flex; gap: 12px; }
 .footer-social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(226, 197, 139, .5); border-radius: 50%; color: var(--gold-200); transition: background .2s, color .2s, transform .2s; }
 .footer-social a:hover { background: var(--gold-300); color: var(--wine-900); transform: translateY(-2px); }
@@ -31,3 +62,5 @@
 }
 /* Tab bar sits over the bottom edge on phones — keep the copyright line clear of it. */
 @media (max-width: 899px) { .site-footer { margin-top: 56px; } }
+
+
