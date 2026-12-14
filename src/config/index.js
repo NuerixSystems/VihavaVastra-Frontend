@@ -48,7 +48,12 @@ export const FOOTER_CARE_LINKS = [
 // WHATSAPP CONFIGURATION
 // ------------------------------------
 
-const getWhatsAppNumber = () => BRAND.whatsapp.replace(/\D/g, '');
+const getWhatsAppNumber = () => {
+  const digits = String(BRAND.whatsapp || '').replace(/\D/g, '');
+  // wa.me requires an international number. BRAND.whatsapp is stored as a
+  // 10-digit Indian mobile number, so add India's country code when absent.
+  return digits.length === 10 ? `91${digits}` : digits;
+};
 
 const createWhatsAppUrl = (message) => {
   return `https://wa.me/${getWhatsAppNumber()}?text=${encodeURIComponent(message)}`;
@@ -78,6 +83,11 @@ export const getProductWhatsAppUrl = (product) => {
     product?.sellingPrice;
 
   const productSlug = product?.slug;
+  const selectedOptions = [
+    product?.selectedColor ? `Color: ${product.selectedColor}` : '',
+    product?.selectedSize ? `Size: ${product.selectedSize}` : '',
+    product?.selectedFabric ? `Fabric: ${product.selectedFabric}` : '',
+  ].filter(Boolean);
 
   const productLink = productSlug
     ? `https://vihanavastra.com/product/${productSlug}`
@@ -95,7 +105,7 @@ I'm interested in this product:
 Product: ${productName}
 Price: ${formattedPrice}
 
-Product Link: ${productLink}
+${selectedOptions.length ? `${selectedOptions.join('\n')}\n\n` : ''}Product Link: ${productLink}
 
 Could you please share more details about this product and its availability?
 

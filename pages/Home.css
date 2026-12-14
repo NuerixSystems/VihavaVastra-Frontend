@@ -1,0 +1,10 @@
+.home-section { padding-block: 48px 8px; }
+@media (min-width: 900px) { .home-section { padding-block: 72px 8px; } }
+.home-section--tint { margin-top: 48px; padding-block: 48px; background: linear-gradient(180deg, var(--cream), var(--ivory)); }
+@media (min-width: 900px) { .home-section--tint { margin-top: 72px; padding-block: 64px; } }
+
+/* Trending rail: card widths are set here so the cards themselves stay layout-agnostic */
+.rail { --carousel-gap: 14px; }
+.rail-item { width: 62vw; max-width: 240px; }
+@media (min-width: 640px) { .rail { --carousel-gap: 20px; } .rail-item { width: 220px; } }
+@media (min-width: 1100px) { .rail-item { width: 232px; } }

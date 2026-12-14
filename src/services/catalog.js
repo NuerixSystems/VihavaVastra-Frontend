@@ -123,8 +123,23 @@ export function getProducts({ categorySlug, categorySlugs, query, collection, so
 export function searchSuggestions(query, limit = 5) {
   const q = String(query || '').trim().toLowerCase();
   if (!q) return { categories: [], products: [] };
+  const normalized = (value) => String(value ?? '').toLocaleLowerCase();
+  const categoryMatches = categories.filter((category) =>
+    normalized(category.name).includes(q)
+  );
+  const productMatches = products.filter((product) => {
+    const searchable = [
+      product.name,
+      product.description,
+      product.categoryName,
+      product.categorySlug,
+      product.sku,
+    ];
+    return searchable.some((value) => normalized(value).includes(q));
+  });
+
   return {
-    categories: categories.filter((c) => c.name.toLowerCase().includes(q)).slice(0, limit),
-    products: products.filter((p) => p.name.toLowerCase().includes(q)).slice(0, limit),
+    categories: categoryMatches.slice(0, limit),
+    products: productMatches.slice(0, limit),
   };
 }
