@@ -5,6 +5,7 @@ import { formatPrice } from '../utils/format';
 import { useUI } from '../context/UIContext';
 import Panel from './Panel';
 import { SearchIcon } from './Icons';
+import SafeImage from './SafeImage';
 import './SearchPanel.css';
 
 function SearchBody({ onClose }) {
@@ -70,7 +71,15 @@ function SearchBody({ onClose }) {
               {products.map((p) => (
                 <li key={p.id}>
                   <Link to={`/product/${p.slug}`} onClick={onClose}>
-                    <img src={p.image} alt="" width="48" height="60" />
+                    <SafeImage
+                      src={p.image}
+                      alt=""
+                      label={p.name}
+                      className="search-result-image"
+                      width="48"
+                      height="60"
+                      loading="lazy"
+                    />
                     <span className="search-name">{p.name}</span>
                     <span className="search-price">{formatPrice(p.price)}</span>
                   </Link>

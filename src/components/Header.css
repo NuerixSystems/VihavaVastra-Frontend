@@ -77,3 +77,41 @@
 .suggestion-price { flex: none; color: var(--muted); font-size: .85rem; }
 
 /* Menu button is phone-only; the back button only shows on inner pages (BackButton hides itself on home). */
+
+/* ==========================================================================
+   Phones / tablets (< 900px): [back] [logo] [search field, always open] [hamburger]
+   The hamburger sits on the right and becomes an X while the menu is open.
+   ========================================================================== */
+.menu-btn.is-open { background: rgba(226, 197, 139, .16); color: var(--gold-200); }
+@media (max-width: 899px) {
+  .header-bar {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'lead brand search actions';
+    column-gap: 8px;
+  }
+  .header-lead { margin-left: -8px; }
+  .header-lead:empty { display: none; }
+  .brand { justify-self: start; }
+  .brand-logo { height: 46px; }
+  .header-search-wrap { display: block; grid-area: search; position: static; min-width: 0; }
+  .header-search { height: 40px; }
+  .header-search input { padding: 0 4px 0 14px; font-size: 1rem; }
+  .header-search button { width: 40px; }
+  .header-actions { margin-right: -8px; }
+  .header-search-suggestions { position: absolute; top: 100%; left: var(--gutter); right: var(--gutter); margin-top: 4px; }
+  .site-header .container { position: relative; }
+}
+@media (max-width: 360px) {
+  .header-bar { column-gap: 6px; }
+  .brand-logo { height: 40px; }
+  .back-btn.icon-btn, .back-btn { width: 36px; }
+}
+@media (min-width: 900px) { .menu-btn { display: none; } }
+
+/* Product suggestions: thumbnail + name + price */
+.suggestion-group a.suggestion-product { justify-content: flex-start; gap: 12px; min-height: 64px; }
+.suggestion-thumb { flex: none; width: 44px; height: 56px; border-radius: 6px; object-fit: cover; background: var(--cream); }
+.suggestion-thumb.safe-image-fallback { display: grid; place-items: center; font-size: 1.2rem; }
+.suggestion-name { flex: 1; min-width: 0; line-height: 1.3; }
+.suggestion-product .suggestion-price { margin-left: auto; }
+.suggestion-group a.suggestion-all { justify-content: center; margin-top: 4px; color: var(--gold-700); font-weight: 600; }

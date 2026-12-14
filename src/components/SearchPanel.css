@@ -186,3 +186,20 @@
     height: 56px;
   }
 }
+
+.search-result-image,
+.search-list .safe-image-fallback {
+  display: block;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--cream);
+}
+@media (max-width: 480px) {
+  .search-form { gap: 7px; padding-left: 11px; }
+  .search-form .btn { padding-inline: 12px; }
+  .search-list a { gap: 10px; }
+  .search-price { font-size: .82rem; }
+}

@@ -6,39 +6,32 @@ function resolveImageUrl(src) {
   if (!src || typeof src !== 'string') return '';
 
   const value = src.trim();
+  if (/^(data:|blob:)/i.test(value)) return value;
 
-  if (/^(data:|blob:)/i.test(value)) {
-    return value;
-  }
+  const mediaBase = 'https://image.nuerix.in';
+  const storeFolder = 'images/Vihana';
 
   try {
-    // Handle absolute URLs
     if (/^https?:\/\//i.test(value)) {
       const url = new URL(value);
-
-      if (url.hostname === 'image.nuerix.in') {
-        // Remove incorrect extra /image prefix
-        url.pathname = url.pathname.replace(
-          /^\/image\/images\//,
-          '/images/'
-        );
-
-        // Ensure HTTPS
-        url.protocol = 'https:';
-
-        return url.toString();
+      if (url.hostname !== 'image.nuerix.in') return value;
+      let pathname = url.pathname.replace(/^\/image\/images\//, '/images/');
+      if (pathname.startsWith('/products/')) pathname = `/${storeFolder}${pathname}`;
+      if (pathname.startsWith('/images/products/')) {
+        pathname = pathname.replace('/images/products/', `/${storeFolder}/products/`);
       }
-
-      return value;
+      url.protocol = 'https:';
+      url.pathname = pathname;
+      return url.toString();
     }
 
-    // Handle relative URLs
-    let clean = value.replace(/^\/+/, '');
-
-    clean = clean.replace(/^image\/images\//, 'images/');
-
-    return `https://image.nuerix.in/${clean}`;
-
+    let clean = value.replace(/^\/+/, '').replace(/^image\/images\//, 'images/');
+    if (clean.startsWith('images/Vihana/')) return `${mediaBase}/${clean}`;
+    if (clean.startsWith('images/products/')) clean = clean.replace('images/products/', 'images/Vihana/products/');
+    else if (clean.startsWith('products/')) clean = `${storeFolder}/${clean}`;
+    else if (clean.startsWith('images/')) return `${mediaBase}/${clean}`;
+    else clean = `${storeFolder}/${clean}`;
+    return `${mediaBase}/${clean}`;
   } catch (error) {
     console.warn('Image URL correction failed:', error);
     return value;

@@ -11,6 +11,7 @@ import LoginPanel from './components/LoginPanel';
 import CartPanel from './components/CartPanel';
 import PendingCartAdd from './components/PendingCartAdd';
 import MobileTabBar from './components/MobileTabBar';
+import FloatingContact from './components/FloatingContact';
 
 import Home from './pages/Home';
 import CategoryPage from './pages/CategoryPage';
@@ -334,6 +335,7 @@ export default function App() {
 
       {/* Mobile Navigation */}
       <MobileTabBar />
+      <FloatingContact />
 
 
       {/* Side Panels */}
