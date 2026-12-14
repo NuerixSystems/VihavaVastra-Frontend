@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BRAND, NAV_LINKS } from '../config';
@@ -79,8 +80,15 @@ export default function Header() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const suggestions = useMemo(() => searchSuggestions(debouncedQuery), [debouncedQuery]);
-  const showSuggestions = Boolean(searchQuery.trim() && (suggestions.categories.length || suggestions.products.length));
+  const suggestions = useMemo(
+    () => searchSuggestions(debouncedQuery),
+    [debouncedQuery]
+  );
+
+  const showSuggestions = Boolean(
+    searchQuery.trim() &&
+    (suggestions.categories.length || suggestions.products.length)
+  );
 
   const handleAccount = () => {
     if (loggedIn) navigate('/account');
@@ -105,16 +113,27 @@ export default function Header() {
         </div>
 
         <Link to="/" className="brand" aria-label={`${BRAND.name} — home`}>
-          <img src="/vihana-vastra-logo.png" alt={BRAND.name} className="brand-logo" width="112" height="106" />
+          <img
+            src="/vihana-vastra-logo.png"
+            alt={BRAND.name}
+            className="brand-logo"
+            width="112"
+            height="106"
+          />
         </Link>
 
         <nav className="primary-nav" aria-label="Primary">
           <ul>
             {NAV_LINKS.map((link) => {
               const active = isNavActive(link, location);
+
               return (
                 <li key={link.key}>
-                  <Link to={link.to} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>
+                  <Link
+                    to={link.to}
+                    className={active ? 'is-active' : ''}
+                    aria-current={active ? 'page' : undefined}
+                  >
                     {link.label}
                   </Link>
                 </li>
@@ -136,25 +155,44 @@ export default function Header() {
               aria-controls="header-search-suggestions"
               autoComplete="off"
             />
-            <button type="submit" aria-label="Search"><SearchIcon size={20} /></button>
+            <button type="submit" aria-label="Search">
+              <SearchIcon size={20} />
+            </button>
           </form>
+
           {showSuggestions && (
-            <div className="header-search-suggestions" id="header-search-suggestions" aria-label="Search suggestions">
+            <div
+              className="header-search-suggestions"
+              id="header-search-suggestions"
+              aria-label="Search suggestions"
+            >
               {suggestions.categories.length > 0 && (
                 <div className="suggestion-group">
                   <p>Categories</p>
+
                   {suggestions.categories.map((category) => (
-                    <Link key={category.slug} to={`/category/${category.slug}`} onClick={() => setSearchQuery('')}>
+                    <Link
+                      key={category.slug}
+                      to={`/category/${category.slug}`}
+                      onClick={() => setSearchQuery('')}
+                    >
                       {category.name}
                     </Link>
                   ))}
                 </div>
               )}
+
               {suggestions.products.length > 0 && (
                 <div className="suggestion-group">
                   <p>Products</p>
+
                   {suggestions.products.slice(0, 5).map((product) => (
-                    <Link key={product.id} to={`/product/${product.slug}`} className="suggestion-product" onClick={() => setSearchQuery('')}>
+                    <Link
+                      key={product.id}
+                      to={`/product/${product.slug}`}
+                      className="suggestion-product"
+                      onClick={() => setSearchQuery('')}
+                    >
                       <SafeImage
                         src={product.image}
                         alt=""
@@ -164,10 +202,17 @@ export default function Header() {
                         height="56"
                         loading="lazy"
                       />
-                      <span className="suggestion-name">{product.name}</span>
-                      <span className="suggestion-price">{formatPrice(product.price)}</span>
+
+                      <span className="suggestion-name">
+                        {product.name}
+                      </span>
+
+                      <span className="suggestion-price">
+                        {formatPrice(product.price)}
+                      </span>
                     </Link>
                   ))}
+
                   <Link
                     to={`/shop?q=${encodeURIComponent(searchQuery.trim())}`}
                     className="suggestion-all"
@@ -182,22 +227,47 @@ export default function Header() {
         </div>
 
         <div className="header-actions">
-          <IconButton label={loggedIn ? 'My Account' : 'Log in'} onClick={handleAccount} className="account-btn">
+          <IconButton
+            label={loggedIn ? 'My Account' : 'Log in'}
+            onClick={handleAccount}
+            className="account-btn"
+          >
             <UserIcon size={24} />
           </IconButton>
-          <IconLink label="Wishlist" to="/wishlist" count={wishlistCount} active={location.pathname === '/wishlist'} className="wishlist-link">
-            <HeartIcon size={24} fill={wishlistCount > 0 ? 'currentColor' : 'none'} />
+
+          <IconLink
+            label="Wishlist"
+            to="/wishlist"
+            count={wishlistCount}
+            active={location.pathname === '/wishlist'}
+            className="wishlist-link"
+          >
+            <HeartIcon
+              size={24}
+              fill={wishlistCount > 0 ? 'currentColor' : 'none'}
+            />
           </IconLink>
-          <IconButton label="Cart" onClick={() => open('cart')} count={cartCount} className="cart-btn">
+
+          <IconButton
+            label="Cart"
+            onClick={() => open('cart')}
+            count={cartCount}
+            className="cart-btn"
+          >
             <CartIcon size={24} />
           </IconButton>
-          {/* Phone-only: hamburger on the right that turns into an X while the menu is open */}
+
+          {/* Phone-only hamburger */}
           <IconButton
             label={menuOpen ? 'Close menu' : 'Open menu'}
             onClick={() => (menuOpen ? close() : open('menu'))}
             className={`menu-btn${menuOpen ? ' is-open' : ''}`}
           >
-            {menuOpen ? <CloseIcon size={26} /> : <MenuIcon size={26} />}
+            {menuOpen ? (
+              <CloseIcon size={26} />
+            ) : (
+              <MenuIcon size={26} />
+            )}
           </IconButton>
         </div>
       </div>
