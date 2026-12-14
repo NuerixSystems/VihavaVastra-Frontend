@@ -26,8 +26,16 @@ export default function Footer() {
   const categories = getCategories();
 
   const quickLinks = [
-    ...NAV_LINKS.map(({ key, label, to }) => ({ key, label, to })),
-    { key: 'wishlist', label: 'Wishlist', to: '/wishlist' },
+    ...NAV_LINKS.map(({ key, label, to }) => ({
+      key,
+      label,
+      to,
+    })),
+    {
+      key: 'wishlist',
+      label: 'Wishlist',
+      to: '/wishlist',
+    },
   ];
 
   const hasContact = Boolean(
@@ -38,13 +46,11 @@ export default function Footer() {
     ? categories
     : categories.slice(0, 8);
 
-  const whatsappUrl = getWhatsAppUrl();
-
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
 
-        {/* ABOUT SECTION */}
+        {/* ABOUT */}
         <section
           className="footer-col footer-about"
           aria-label={BRAND.name}
@@ -104,7 +110,7 @@ export default function Footer() {
                 <button
                   type="button"
                   onClick={() =>
-                    setShowAllCategories((previous) => !previous)
+                    setShowAllCategories((prev) => !prev)
                   }
                   className="footer-all-btn"
                   aria-expanded={showAllCategories}
@@ -179,7 +185,7 @@ export default function Footer() {
 
               {BRAND.whatsapp && (
                 <a
-                  href={whatsappUrl}
+                  href={getWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Chat with Vihana Vastra on WhatsApp"
