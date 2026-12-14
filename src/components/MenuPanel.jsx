@@ -26,7 +26,7 @@ export default function MenuPanel() {
   };
 
   return (
-    <Panel open={panel === 'menu'} onClose={close} side="left" label="Menu">
+    <Panel open={panel === 'menu'} onClose={close} side="right" label="Menu" belowHeader>
       <nav className="menu" aria-label="Menu">
         <ul className="menu-list">
           {NAV_LINKS.map((l) => (

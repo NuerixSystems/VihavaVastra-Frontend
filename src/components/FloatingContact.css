@@ -1,0 +1,39 @@
+/* Floating WhatsApp + Instagram, bottom-right on every page. */
+.float-contact {
+  position: fixed; right: 14px; z-index: 40;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px);
+  display: flex; flex-direction: column; gap: 10px;
+}
+/* On product pages (phones) the Add to Cart bar sits above the tab bar, so lift the buttons over it. */
+.float-contact--product {
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 96px);
+  gap: 8px; right: 12px;
+}
+.float-contact--product .float-contact__btn { width: 40px; height: 40px; }
+.float-contact--product .float-contact__btn svg { width: 21px; height: 21px; }
+.float-contact__btn {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25); transition: scale .2s;
+}
+.float-contact__btn { position: relative; animation: float-bob 2.8s ease-in-out infinite; }
+.float-contact__btn--whatsapp { animation-delay: -1.4s; }
+.float-contact__btn:hover, .float-contact__btn:focus-visible { scale: 1.1; color: #fff; }
+/* Soft pulse ring behind each button */
+.float-contact__btn::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: inherit;
+  animation: float-pulse 2.4s ease-out infinite;
+}
+.float-contact__btn--whatsapp::before { animation-delay: -1.2s; }
+@keyframes float-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes float-pulse { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .float-contact__btn, .float-contact__btn::before { animation: none; }
+}
+.float-contact__btn--whatsapp { background: #25D366; }
+.float-contact__btn--instagram { background: linear-gradient(45deg, #f9ce34, #ee2a7b 55%, #6228d7); }
+@media (min-width: 900px) {
+  .float-contact, .float-contact--product { right: 24px; bottom: 24px; }
+  .float-contact, .float-contact--product { gap: 10px; }
+  .float-contact__btn, .float-contact--product .float-contact__btn { width: 54px; height: 54px; }
+  .float-contact--product .float-contact__btn svg { width: 24px; height: 24px; }
+}

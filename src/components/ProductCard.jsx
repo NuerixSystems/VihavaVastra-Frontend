@@ -6,8 +6,9 @@ import { useStore } from '../context/StoreContext';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { getCategory } from '../services/catalog';
 import { formatPrice } from '../utils/format';
+import { BRAND, getProductWhatsAppUrl } from '../config';
 
-import { HeartIcon } from './Icons';
+import { HeartIcon, WhatsAppIcon } from './Icons';
 import SafeImage from './SafeImage';
 
 import './ProductCard.css';
@@ -166,6 +167,8 @@ export default function ProductCard({
   const descriptionPreview =
     getDescriptionPreview(product.description);
 
+  const BRAND_WHATSAPP_ENABLED = Boolean(BRAND.whatsapp);
+
   // Resolve product and category image URLs
   const productImage = resolveProductImage(product.image);
   const categoryImage = resolveProductImage(category?.image);
@@ -308,32 +311,44 @@ export default function ProductCard({
             </span>
           )}
 
-          {outOfStock ? (
-            <button
-              type="button"
-              className="btn btn--ghost product-add product-add--out-of-stock"
-              disabled
-              aria-disabled="true"
-            >
-              Out of Stock
-            </button>
-          ) : needsDesign ? (
-            <Link
-              to={to}
-              className="btn btn--ghost product-add"
-            >
-              Choose a design
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--ghost product-add"
-              disabled={atMax}
-              onClick={handleAddToCart}
-            >
-              {atMax ? 'Maximum in cart' : 'Add to cart'}
-            </button>
-          )}
+          <div className="product-card-actions">
+            {outOfStock ? (
+              <button
+                type="button"
+                className="btn btn--ghost product-add product-add--out-of-stock"
+                disabled
+                aria-disabled="true"
+              >
+                Out of Stock
+              </button>
+            ) : needsDesign ? (
+              <Link to={to} className="btn btn--ghost product-add">
+                Choose a design
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--ghost product-add"
+                disabled={atMax}
+                onClick={handleAddToCart}
+              >
+                {atMax ? 'Maximum in cart' : 'Add to cart'}
+              </button>
+            )}
+
+            {BRAND_WHATSAPP_ENABLED && (
+              <a
+                href={getProductWhatsAppUrl(product)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="product-whatsapp-btn"
+                aria-label={`Enquire about ${product.name} on WhatsApp`}
+                title={`Enquire about ${product.name} on WhatsApp`}
+              >
+                <WhatsAppIcon size={20} />
+              </a>
+            )}
+          </div>
 
         </div>
 

@@ -23,3 +23,9 @@
 @keyframes in-left { from { transform: translateX(-100%); } }
 @keyframes in-right { from { transform: translateX(100%); } }
 @keyframes in-top { from { transform: translateY(-30px); opacity: 0; } }
+
+/* Menu drawer: starts under the header so the header's hamburger/X button stays visible and usable. */
+.panel-root--below-header { top: var(--header-h); z-index: 49; }
+.panel-root--below-header .panel--right { top: 0; width: min(420px, 100vw); padding: 20px 24px 24px; }
+.panel-root--below-header .panel--right { box-shadow: none; border-left: 1px solid var(--line-gold); }
+@media (min-width: 900px) { .panel-root--below-header { display: none; } }

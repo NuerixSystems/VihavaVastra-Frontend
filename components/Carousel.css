@@ -1,0 +1,21 @@
+.carousel { position: relative; }
+.carousel-track {
+  display: flex; gap: var(--carousel-gap, 16px); overflow-x: auto; padding: 4px 2px 16px;
+  scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.carousel-track::-webkit-scrollbar { display: none; }
+.carousel-track > * { flex: none; scroll-snap-align: start; }
+
+.carousel-arrow {
+  position: absolute; top: calc(50% - 12px); z-index: 2; width: 44px; height: 44px; display: none; place-items: center;
+  border: 1px solid var(--line-gold); border-radius: 50%; background: var(--paper); color: var(--wine-800);
+  box-shadow: var(--shadow-sm); transition: background .15s, color .15s, opacity .15s;
+}
+.carousel-arrow:hover:not(:disabled) { background: var(--wine-800); color: var(--ivory); }
+.carousel-arrow:disabled { opacity: 0; pointer-events: none; }
+.carousel-arrow--prev { left: -14px; }
+.carousel-arrow--next { right: -14px; }
+.is-flipped { transform: rotate(180deg); }
+
+/* Touch devices swipe; arrows are for mouse users. */
+@media (hover: hover) and (min-width: 900px) { .carousel-arrow { display: grid; } }
