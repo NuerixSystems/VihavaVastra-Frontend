@@ -25,3 +25,16 @@
   .cart-page-thumb { width: 72px; height: 90px; }
   .cart-page-side { grid-column: 1 / -1; flex-direction: row; align-items: center; }
 }
+
+
+@media (max-width: 600px) {
+  .cart-layout { gap: 20px; }
+  .cart-page-line { grid-template-columns: 76px minmax(0,1fr); gap: 10px 12px; padding: 14px 0; }
+  .cart-page-thumb { width: 76px; height: 96px; }
+  .cart-page-info { min-width: 0; }
+  .cart-page-name { line-height: 1.35; overflow-wrap: anywhere; }
+  .cart-page-side { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .summary { width: 100%; padding: 17px; gap: 10px; }
+  .summary h2 { font-size: 1.3rem; }
+  .summary .btn { width: 100%; }
+}

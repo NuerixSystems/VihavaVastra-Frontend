@@ -1,0 +1,354 @@
+
+/* =========================================
+   Vihana Vastra Footer
+========================================= */
+
+.site-footer {
+  margin-top: 80px;
+  color: rgba(251, 246, 238, .82);
+  background: var(--wine-950);
+  border-top: 3px solid var(--gold-500);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 20px;
+  padding-block: 48px 32px;
+}
+
+/* ABOUT SECTION */
+
+.footer-about {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.footer-logo img {
+  width: 104px;
+  height: auto;
+  object-fit: contain;
+}
+
+.footer-desc {
+  max-width: 30ch;
+  margin: 14px 0 0;
+  font-size: .95rem;
+}
+
+/* SECTION TITLES */
+
+.footer-title {
+  position: relative;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  color: var(--gold-200);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.footer-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  height: 2px;
+  background: var(--gold-500);
+}
+
+/* FOOTER LINKS */
+
+.footer-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-list a,
+.footer-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(251, 246, 238, .82);
+  font-size: .92rem;
+  transition: color .15s, transform .15s;
+}
+
+.footer-list a:hover,
+.footer-all-btn:hover {
+  color: var(--gold-200);
+  transform: translateX(3px);
+}
+
+.footer-all-btn {
+  color: var(--gold-300);
+  font-weight: 500;
+}
+
+.rotate-icon {
+  transform: rotate(-90deg);
+}
+
+/* =========================================
+   CONNECT WITH US
+========================================= */
+
+.footer-connect-desc {
+  max-width: 30ch;
+  margin: 0 0 16px;
+  font-size: .9rem;
+  line-height: 1.6;
+  color: rgba(251, 246, 238, .7);
+}
+
+/* SOCIAL ICON CONTAINER */
+
+.footer-social {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* COMMON SOCIAL ICON STYLE */
+
+.footer-social a {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 50%;
+  color: #ffffff;
+  text-decoration: none;
+  transition:
+    transform .25s ease,
+    box-shadow .25s ease,
+    background .25s ease;
+}
+
+.footer-social a svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+
+/* INSTAGRAM GRADIENT */
+
+.footer-social a.social-insta {
+  background: linear-gradient(
+    45deg,
+    #feda75 0%,
+    #fa7e1e 25%,
+    #d62976 50%,
+    #962fbf 75%,
+    #4f5bd5 100%
+  );
+  color: #ffffff;
+}
+
+/* INSTAGRAM HOVER */
+
+.footer-social a.social-insta:hover {
+  background: linear-gradient(
+    45deg,
+    #feda75,
+    #fa7e1e,
+    #d62976,
+    #962fbf,
+    #4f5bd5
+  );
+  color: #ffffff;
+  transform: translateY(-4px);
+  box-shadow: 0 5px 16px rgba(214, 41, 118, .35);
+}
+
+/* WHATSAPP GREEN */
+
+.footer-social a.social-whatsapp {
+  background: #25D366;
+  color: #ffffff;
+}
+
+/* WHATSAPP HOVER */
+
+.footer-social a.social-whatsapp:hover {
+  background: #1ebe5d;
+  color: #ffffff;
+  transform: translateY(-4px);
+  box-shadow: 0 5px 16px rgba(37, 211, 102, .3);
+}
+
+/* PHONE NUMBER */
+
+.footer-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  color: rgba(251, 246, 238, .82);
+  text-decoration: none;
+  transition: color .2s ease;
+}
+
+.footer-phone:hover {
+  color: var(--gold-200);
+}
+
+/* =========================================
+   PRODUCT WHATSAPP BUTTON
+========================================= */
+
+.product-whatsapp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border: 1px solid #25D366;
+  border-radius: 50%;
+  color: #ffffff;
+  background: #25D366;
+  text-decoration: none;
+  transition:
+    transform .2s ease,
+    box-shadow .2s ease,
+    background .2s ease;
+}
+
+.product-whatsapp-btn:hover {
+  background: #1ebe5d;
+  border-color: #1ebe5d;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37, 211, 102, .25);
+}
+
+.product-whatsapp-btn svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* =========================================
+   COPYRIGHT SECTION
+========================================= */
+
+.footer-bottom {
+  padding: 18px var(--gutter);
+  border-top: 1px solid rgba(226, 197, 139, .2);
+  text-align: center;
+  font-size: .85rem;
+  color: rgba(251, 246, 238, .65);
+}
+
+.footer-bottom p {
+  margin: 0;
+}
+
+.footer-powered {
+  color: var(--gold-300);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.footer-powered:hover {
+  color: var(--gold-200);
+  text-decoration: underline;
+}
+
+/* =========================================
+   DESKTOP RESPONSIVE
+========================================= */
+
+@media (min-width: 900px) {
+  .footer-grid {
+    grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr));
+    gap: 40px;
+    padding-block: 64px 40px;
+  }
+
+  .footer-grid:has(.footer-col:nth-child(5)) {
+    grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
+  }
+
+  .footer-about {
+    grid-column: auto;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .footer-logo img {
+    width: 124px;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 899px) {
+  .site-footer {
+    margin-top: 56px;
+  }
+
+  .footer-grid {
+    gap: 28px 18px;
+  }
+
+  .footer-social a {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-social a,
+  .product-whatsapp-btn,
+  .footer-phone,
+  .footer-list a,
+  .footer-all-btn {
+    transition: none;
+  }
+}
+
+
+/* Brand colours for social links */
+.footer-social a.social-insta {
+  background: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
+  border: 0;
+  color: #fff;
+}
+.footer-social a.social-whatsapp {
+  background: #25D366;
+  border: 0;
+  color: #fff;
+}
+.footer-social a.social-insta:hover {
+  background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
+  color: #fff;
+  transform: translateY(-4px);
+  box-shadow: 0 5px 16px rgba(214, 41, 118, .3);
+}
+.footer-social a.social-whatsapp:hover {
+  background: #1ebe5d;
+  color: #fff;
+  transform: translateY(-4px);
+  box-shadow: 0 5px 16px rgba(37, 211, 102, .25);
+}
+.footer-social a svg { width: 21px; height: 21px; }
