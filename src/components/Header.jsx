@@ -17,7 +17,9 @@ import './Header.css';
 // ---------------------------------------------------------------------------
 export function isNavActive(link, { pathname, search, hash }) {
   const [path, query = ''] = link.to.split('#')[0].split('?');
+
   if (link.key === 'home') return pathname === '/';
+
   return pathname === path && search.replace('?', '') === query;
 }
 
@@ -68,15 +70,21 @@ function IconLink({ label, to, count, active, className = '', children }) {
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
+
   const { open, close, panel } = useUI();
   const menuOpen = panel === 'menu';
+
   const { cartCount, wishlistCount } = useStore();
   const loggedIn = useIsLoggedIn();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 120);
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 120);
+
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
@@ -91,12 +99,16 @@ export default function Header() {
   );
 
   const handleAccount = () => {
-    if (loggedIn) navigate('/account');
-    else open('login');
+    if (loggedIn) {
+      navigate('/account');
+    } else {
+      open('login');
+    }
   };
 
   const handleSearch = (e) => {
     e.preventDefault();
+
     if (searchQuery.trim()) {
       navigate(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery('');
@@ -108,6 +120,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="header-bar container">
+
         <div className="header-lead">
           <BackButton />
         </div>
@@ -142,8 +155,13 @@ export default function Header() {
           </ul>
         </nav>
 
+        {/* Search */}
         <div className="header-search-wrap">
-          <form className="header-search" onSubmit={handleSearch} role="search">
+          <form
+            className="header-search"
+            onSubmit={handleSearch}
+            role="search"
+          >
             <input
               type="search"
               placeholder="Search sarees…"
@@ -155,6 +173,7 @@ export default function Header() {
               aria-controls="header-search-suggestions"
               autoComplete="off"
             />
+
             <button type="submit" aria-label="Search">
               <SearchIcon size={20} />
             </button>
@@ -166,6 +185,8 @@ export default function Header() {
               id="header-search-suggestions"
               aria-label="Search suggestions"
             >
+
+              {/* Category suggestions */}
               {suggestions.categories.length > 0 && (
                 <div className="suggestion-group">
                   <p>Categories</p>
@@ -182,6 +203,7 @@ export default function Header() {
                 </div>
               )}
 
+              {/* Product suggestions */}
               {suggestions.products.length > 0 && (
                 <div className="suggestion-group">
                   <p>Products</p>
@@ -213,6 +235,7 @@ export default function Header() {
                     </Link>
                   ))}
 
+                  {/* See all search results */}
                   <Link
                     to={`/shop?q=${encodeURIComponent(searchQuery.trim())}`}
                     className="suggestion-all"
@@ -226,7 +249,9 @@ export default function Header() {
           )}
         </div>
 
+        {/* Header actions */}
         <div className="header-actions">
+
           <IconButton
             label={loggedIn ? 'My Account' : 'Log in'}
             onClick={handleAccount}
@@ -257,7 +282,7 @@ export default function Header() {
             <CartIcon size={24} />
           </IconButton>
 
-          {/* Phone-only hamburger */}
+          {/* Mobile hamburger menu */}
           <IconButton
             label={menuOpen ? 'Close menu' : 'Open menu'}
             onClick={() => (menuOpen ? close() : open('menu'))}
@@ -269,6 +294,7 @@ export default function Header() {
               <MenuIcon size={26} />
             )}
           </IconButton>
+
         </div>
       </div>
     </header>

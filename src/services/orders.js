@@ -43,16 +43,38 @@ export const getShippingQuote = (address) => api('/shipping/quote', {
   body: { state: address.state, area: address.city, pincode: address.pincode },
 });
 
-export async function placeOrderRemote({ addressId, requestId, notes = '' }) {
+export async function placeOrderRemote({ addressId, requestId, notes = '', paymentMethod }) {
   const response = await api('/orders', {
     method: 'POST',
-    body: { address_id: Number(addressId), request_id: requestId, notes },
+    body: {
+      address_id: Number(addressId),
+      request_id: requestId,
+      notes,
+      payment_method: paymentMethod,
+    },
   });
   const order = normalizeOrder(response);
   if (!order.id || order.id === 'undefined') {
     throw new Error('Order was submitted, but the server did not return an order ID. Check My Orders before placing it again.');
   }
   return { ...order, payment: response?.order?.payment ?? null };
+}
+
+export async function createRazorpayPayment(orderNumber) {
+  return api(`/orders/${encodeURIComponent(orderNumber)}/payments/razorpay/create`, {
+    method: 'POST',
+  });
+}
+
+export async function verifyRazorpayPayment(orderNumber, payment) {
+  return api(`/orders/${encodeURIComponent(orderNumber)}/payments/razorpay/verify`, {
+    method: 'POST',
+    body: {
+      razorpay_order_id: payment.razorpay_order_id,
+      razorpay_payment_id: payment.razorpay_payment_id,
+      razorpay_signature: payment.razorpay_signature,
+    },
+  });
 }
 
 export async function fetchMyOrders() {

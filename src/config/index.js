@@ -24,6 +24,13 @@ export const CRM = {
   mediaUrl: (import.meta.env.VITE_MEDIA_BASE || '').trim().replace(/\/+$/, ''),
 };
 
+export const PAYMENT_METHODS = {
+  razorpay: 'razorpay',
+  cod: 'cod',
+};
+
+export const RAZORPAY_CHECKOUT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
+
 export const GOOGLE_CLIENT_ID = '';
 
 export const EXCLUDED_CATEGORY_SLUGS = [];

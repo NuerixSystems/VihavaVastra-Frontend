@@ -24,6 +24,11 @@
 .checkout-default-address input { accent-color:var(--burgundy); }
 .checkout-notes { resize:vertical; min-height:92px; }
 .checkout-muted { margin:0; color:var(--muted); line-height:1.65; }
+.checkout-payment-options { display:grid; gap:10px; }
+.checkout-payment-options label { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid var(--line, #e9e1d7); border-radius:10px; cursor:pointer; }
+.checkout-payment-options input { margin-top:4px; accent-color:var(--burgundy); }
+.checkout-payment-options span { display:grid; gap:3px; }
+.checkout-payment-options small { color:var(--muted); line-height:1.4; }
 .checkout-summary-panel { position:sticky; top:22px; }
 .checkout-product-list { list-style:none; display:grid; gap:15px; padding:0; margin:0; }
 .checkout-product-list li { display:grid; grid-template-columns:58px minmax(0,1fr) auto; gap:12px; align-items:center; }
