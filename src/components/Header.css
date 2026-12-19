@@ -1,7 +1,9 @@
 
-/* Header: deep wine bar so the gold logo reads at its best.
-   Phone: [menu] [logo] [search] — account/wishlist/cart live in the bottom tab bar.
-   Desktop: [logo] [nav] [search field] [account · wishlist · cart]. */
+/* ==========================================================================
+   HEADER
+   Desktop: [logo] [nav] [search] [account · wishlist · cart]
+   Mobile: [back] [logo] [search] [hamburger]
+   ========================================================================== */
 
 .site-header {
   position: sticky;
@@ -57,6 +59,8 @@
   display: none;
 }
 
+/* Icon buttons */
+
 .icon-btn {
   position: relative;
   display: grid;
@@ -101,12 +105,17 @@
   color: var(--gold-200);
 }
 
-/* Phones hide everything that the tab bar already provides. */
+/* Mobile: hide bottom tab bar duplicate actions */
+
 .header-actions .account-btn,
 .header-actions .wishlist-link,
 .header-actions .cart-btn {
   display: none;
 }
+
+/* ==========================================================================
+   DESKTOP
+   ========================================================================== */
 
 @media (min-width: 900px) {
   .header-bar {
@@ -178,7 +187,10 @@
   }
 }
 
-/* Search field */
+/* ==========================================================================
+   SEARCH FIELD
+   ========================================================================== */
+
 .header-search {
   display: flex;
   align-items: center;
@@ -238,7 +250,10 @@
   color: var(--wine-800);
 }
 
-/* Suggestions dropdown */
+/* ==========================================================================
+   SEARCH SUGGESTIONS
+   ========================================================================== */
+
 .header-search-suggestions {
   position: absolute;
   z-index: 20;
@@ -293,6 +308,7 @@
 }
 
 /* Product suggestions: thumbnail + name + price */
+
 .suggestion-group a.suggestion-product {
   justify-content: flex-start;
   gap: 12px;
@@ -331,11 +347,18 @@
   font-weight: 600;
 }
 
-/* Menu button is phone-only. */
+/* ==========================================================================
+   MOBILE MENU
+   ========================================================================== */
+
 .menu-btn.is-open {
   background: rgba(226, 197, 139, .16);
   color: var(--gold-200);
 }
+
+/* ==========================================================================
+   MOBILE / TABLET
+   ========================================================================== */
 
 @media (max-width: 899px) {
   .header-bar {
@@ -397,6 +420,8 @@
   }
 }
 
+/* Small mobile screens */
+
 @media (max-width: 360px) {
   .header-bar {
     column-gap: 6px;
@@ -411,6 +436,8 @@
     width: 36px;
   }
 }
+
+/* Hide hamburger on desktop */
 
 @media (min-width: 900px) {
   .menu-btn {
