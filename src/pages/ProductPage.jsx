@@ -758,69 +758,6 @@ function ProductDetails({ product }) {
             )}
           </div>
 
-          {variantLoading && <p className="product-page-desc" role="status">Loading available options…</p>}
-          {variantError && <p className="field-error" role="alert">{variantError}</p>}
-          {hasVariants && (
-            <section className="product-variant-picker" aria-label="Choose product options">
-              {variantOptions.colors.length > 0 && (
-                <fieldset className="product-variant-fieldset">
-                  <legend>Color</legend>
-                  <div className="product-variant-options">
-                    {variantOptions.colors.map((color) => (
-                      <button key={color.color_id} type="button" className={`variant-choice${selectedColorId === String(color.color_id) ? ' is-selected' : ''}`}
-                        onClick={() => { setSelectedColorId(String(color.color_id)); setSelectedSizeId(''); setSelectedFabricId(''); }}
-                        aria-pressed={selectedColorId === String(color.color_id)}>
-                        {color.color_name}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-              {variantOptions.sizes.length > 0 && (
-                <fieldset className="product-variant-fieldset">
-                  <legend>Size</legend>
-                  <div className="product-variant-options">
-                    {variantOptions.sizes.map((size) => (
-                      <button key={size.size_id} type="button" className={`variant-choice variant-choice--size${selectedSizeId === String(size.size_id) ? ' is-selected' : ''}`}
-                        onClick={() => { setSelectedSizeId(String(size.size_id)); setSelectedFabricId(''); }}
-                        aria-pressed={selectedSizeId === String(size.size_id)}>
-                        {size.size_name}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-              {variantOptions.fabrics.length > 0 && (
-                <fieldset className="product-variant-fieldset">
-                  <legend>Fabric</legend>
-                  <div className="product-variant-options">
-                    {variantOptions.fabrics.map((fabric) => (
-                      <button key={fabric.fabric_id} type="button" className={`variant-choice${selectedFabricId === String(fabric.fabric_id) ? ' is-selected' : ''}`}
-                        onClick={() => setSelectedFabricId(String(fabric.fabric_id))}
-                        aria-pressed={selectedFabricId === String(fabric.fabric_id)}>
-                        {fabric.fabric_name}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-              {variantMustBeSelected && (
-                <p className="field-error product-variant-hint" role="status">
-                  Please select {[
-                    variantOptions.colors.length ? 'a color' : '',
-                    variantOptions.sizes.length ? 'a size' : '',
-                    variantOptions.fabrics.length ? 'a fabric' : '',
-                  ].filter(Boolean).join(' and ')}.
-                </p>
-              )}
-              {selectedVariant && (
-                <p className="product-page-stock-note" role="status">
-                  {variantStock > 0 ? `${variantStock} available` : 'This combination is out of stock'}
-                  {selectedVariant.sku ? ` · SKU: ${selectedVariant.sku}` : ''}
-                </p>
-              )}
-            </section>
-          )}
           </div>
 
           <div className="product-page-info">
@@ -836,6 +773,70 @@ function ProductDetails({ product }) {
                 )}
               </p>
             </div>
+
+            {variantLoading && <p className="product-page-desc" role="status">Loading available options…</p>}
+            {variantError && <p className="field-error" role="alert">{variantError}</p>}
+            {hasVariants && (
+              <section className="product-variant-picker" aria-label="Choose product options">
+                {variantOptions.colors.length > 0 && (
+                  <fieldset className="product-variant-fieldset">
+                    <legend>Color</legend>
+                    <div className="product-variant-options">
+                      {variantOptions.colors.map((color) => (
+                        <button key={color.color_id} type="button" className={`variant-choice${selectedColorId === String(color.color_id) ? ' is-selected' : ''}`}
+                          onClick={() => { setSelectedColorId(String(color.color_id)); setSelectedSizeId(''); setSelectedFabricId(''); }}
+                          aria-pressed={selectedColorId === String(color.color_id)}>
+                          {color.color_name}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {variantOptions.sizes.length > 0 && (
+                  <fieldset className="product-variant-fieldset">
+                    <legend>Size</legend>
+                    <div className="product-variant-options">
+                      {variantOptions.sizes.map((size) => (
+                        <button key={size.size_id} type="button" className={`variant-choice variant-choice--size${selectedSizeId === String(size.size_id) ? ' is-selected' : ''}`}
+                          onClick={() => { setSelectedSizeId(String(size.size_id)); setSelectedFabricId(''); }}
+                          aria-pressed={selectedSizeId === String(size.size_id)}>
+                          {size.size_name}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {variantOptions.fabrics.length > 0 && (
+                  <fieldset className="product-variant-fieldset">
+                    <legend>Fabric</legend>
+                    <div className="product-variant-options">
+                      {variantOptions.fabrics.map((fabric) => (
+                        <button key={fabric.fabric_id} type="button" className={`variant-choice${selectedFabricId === String(fabric.fabric_id) ? ' is-selected' : ''}`}
+                          onClick={() => setSelectedFabricId(String(fabric.fabric_id))}
+                          aria-pressed={selectedFabricId === String(fabric.fabric_id)}>
+                          {fabric.fabric_name}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                {variantMustBeSelected && (
+                  <p className="field-error product-variant-hint" role="status">
+                    Please select {[
+                      variantOptions.colors.length ? 'a color' : '',
+                      variantOptions.sizes.length ? 'a size' : '',
+                      variantOptions.fabrics.length ? 'a fabric' : '',
+                    ].filter(Boolean).join(' and ')}.
+                  </p>
+                )}
+                {selectedVariant && (
+                  <p className="product-page-stock-note" role="status">
+                    {variantStock > 0 ? `${variantStock} available` : 'This combination is out of stock'}
+                    {selectedVariant.sku ? ` · SKU: ${selectedVariant.sku}` : ''}
+                  </p>
+                )}
+              </section>
+            )}
 
             {lowStock && (
               <p className="product-page-stock-note" role="status">

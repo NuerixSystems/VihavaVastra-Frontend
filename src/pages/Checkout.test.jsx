@@ -14,7 +14,14 @@ vi.mock('../context/StoreContext', () => ({
   }),
 }));
 vi.mock('../context/UIContext', () => ({ useUI: () => ({ open: mocks.open }) }));
-vi.mock('../hooks/useCheckoutStatus', () => ({ useCheckoutStatus: () => ({ available: true, loading: false }) }));
+vi.mock('../hooks/useCheckoutStatus', () => ({
+  useCheckoutStatus: () => ({
+    available: true,
+    loading: false,
+    razorpay_enabled: false,
+    cod_enabled: true,
+  }),
+}));
 vi.mock('../hooks/useIsLoggedIn', () => ({ useIsLoggedIn: () => true }));
 vi.mock('../services/auth', () => ({ getSession: () => ({ customer: { id: 1 } }) }));
 vi.mock('../services/address', () => ({
@@ -30,15 +37,24 @@ afterEach(() => {
 });
 
 it('limits delivery notes to the backend limit when placing an order', async () => {
-  mocks.placeOrder.mockResolvedValue({ id: 'EC123', paymentStatus: 'paid', total: 100 });
+  mocks.placeOrder.mockResolvedValue({
+    id: 'EC123',
+    paymentStatus: 'paid',
+    paymentMethod: 'COD',
+    total: 100,
+  });
   const user = userEvent.setup();
   render(<MemoryRouter><Checkout /></MemoryRouter>);
   const notes = await screen.findByPlaceholderText('Add landmark or delivery instructions…');
   await user.click(notes);
   await user.paste('a'.repeat(501));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Place order & continue to payment' }).disabled).toBe(false));
-  await user.click(screen.getByRole('button', { name: 'Place order & continue to payment' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Place COD order' }).disabled).toBe(false));
+  await user.click(screen.getByRole('button', { name: 'Place COD order' }));
   await waitFor(() => expect(mocks.placeOrder).toHaveBeenCalledWith(
-    expect.objectContaining({ addressId: 7, notes: 'a'.repeat(500) }),
+    expect.objectContaining({
+      addressId: 7,
+      notes: 'a'.repeat(500),
+      paymentMethod: 'cod',
+    }),
   ));
 });

@@ -334,7 +334,7 @@ export function Terms() {
             <h2>01. No Return / No Exchange Policy</h2>
             <p>
               All products sold by Vihana Vastra are covered
-              under our <strong>NO RETURN – NO EXCHANGE</strong>
+              under our <strong>NO RETURN – NO EXCHANGE </strong>
               policy, subject to applicable consumer protection laws
               and exceptions for verified damaged or defective products.
             </p>
@@ -355,7 +355,7 @@ export function Terms() {
             </p>
             <p>
               Customers are requested to provide a
-              <strong> FULL AND CONTINUOUS UNBOXING VIDEO</strong>
+              <strong> FULL AND CONTINUOUS UNBOXING VIDEO </strong>
               as proof.
             </p>
             <ul>
@@ -424,8 +424,8 @@ export function Terms() {
               applicable laws.
             </p>
             <p className="legal-thank-you">
-              Thank you for shopping with Vihana Vastra!
-              <span> ♥</span>
+              Thank you for shopping with Vihana Vastra!<span> ♥</span>
+              
             </p>
           </section>
 
