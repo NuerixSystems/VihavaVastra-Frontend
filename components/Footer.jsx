@@ -216,7 +216,7 @@ export default function Footer() {
         <p>
           © {new Date().getFullYear()} {BRAND.name}. All rights reserved.
           {' · '}
-          Powered by{' '}
+          Developed by{' '}
 
           <a
             href="https://nuerixdigital.com/"
