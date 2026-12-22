@@ -13,6 +13,7 @@ import { CART } from '../config';
 import { apiEnabled } from '../services/api';
 import { getProductById } from '../services/catalog';
 import { getSession, getToken, subscribeSession } from '../services/session';
+import { fetchStoreOffers } from '../services/offers';
 
 import {
   fetchServerCart,
@@ -75,6 +76,38 @@ function load() {
   }
 }
 
+function activeOfferForCart(offers, lines, cartSubtotal) {
+  let best = null;
+
+  for (const offer of Array.isArray(offers) ? offers : []) {
+    const minimum = Number(offer.minimum_purchase) || 0;
+    if (cartSubtotal < minimum) continue;
+
+    const categoryIds = (offer.eligible_category_ids || [])
+      .map(Number)
+      .filter(Number.isFinite);
+    const categorySet = new Set(categoryIds);
+    const base = categorySet.size
+      ? lines.reduce(
+          (total, line) =>
+            categorySet.has(Number(line.product.categoryId))
+              ? total + line.qty * line.price
+              : total,
+          0
+        )
+      : cartSubtotal;
+
+    if (base <= 0) continue;
+
+    const percent = Number(offer.discount_percent) || 0;
+    if (!best || percent > best.percent) {
+      best = { percent, base };
+    }
+  }
+
+  return best || { percent: 0, base: 0 };
+}
+
 const StoreContext = createContext(null);
 
 export function StoreProvider({ children }) {
@@ -83,6 +116,8 @@ export function StoreProvider({ children }) {
   const [cartError, setCartError] = useState('');
   const [busy, setBusy] = useState(false);
   const [sessionKey, setSessionKey] = useState(0);
+  const [storeOffers, setStoreOffers] = useState([]);
+  const [offerError, setOfferError] = useState('');
 
   const cartRevision = useRef(0);
   const mutationInFlight = useRef(false);
@@ -165,6 +200,28 @@ export function StoreProvider({ children }) {
       unsubscribe();
     };
   }, [sessionKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!apiEnabled()) return () => {};
+
+    fetchStoreOffers()
+      .then((offers) => {
+        if (cancelled) return;
+        setStoreOffers(Array.isArray(offers) ? offers : []);
+        setOfferError('');
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setOfferError(err.message || 'Could not load active offers.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const key = getWishlistStorageKey();
@@ -684,20 +741,40 @@ export function StoreProvider({ children }) {
       0
     );
 
-    const cartTotal = lines.reduce(
+    const cartSubtotal = lines.reduce(
       (total, line) => total + line.qty * line.price,
       0
     );
+    const serverDiscountPercent = Number(serverCart?.discountPercent) || 0;
+    const serverDiscountAmount = Number(serverCart?.discountAmount) || 0;
+    const guestOffer = activeOfferForCart(
+      storeOffers,
+      lines,
+      cartSubtotal
+    );
+    const discountPercent = isLoggedIn
+      ? serverDiscountPercent
+      : guestOffer.percent;
+    const discountBase = isLoggedIn
+      ? cartSubtotal
+      : guestOffer.base;
+    const discountAmount = isLoggedIn
+      ? serverDiscountAmount
+      : Math.round((discountBase * discountPercent / 100 + Number.EPSILON) * 100) / 100;
+    const cartTotal = Math.max(0, cartSubtotal - discountAmount);
 
     return {
       lines,
       wishlist: wishlistProducts,
       cartCount,
+      cartSubtotal,
+      cartDiscountPercent: discountPercent,
+      cartDiscountAmount: discountAmount,
       cartTotal,
       wishlistCount: wishlistProducts.length,
       maxQty: CART.maxQtyPerLine,
       busy,
-      cartError,
+      cartError: cartError || offerError,
       isWishlisted: (id) =>
         state.wishlist.includes(String(id)),
       isAtMax: (id, designId = null) =>
@@ -714,6 +791,8 @@ export function StoreProvider({ children }) {
     serverCart,
     busy,
     cartError,
+    storeOffers,
+    offerError,
     isLoggedIn,
     sessionKey,
   ]);

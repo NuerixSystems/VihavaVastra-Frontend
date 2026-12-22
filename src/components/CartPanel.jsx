@@ -15,6 +15,9 @@ export default function CartPanel() {
 
   const {
     lines,
+    cartSubtotal,
+    cartDiscountPercent,
+    cartDiscountAmount,
     cartTotal,
     cartCount,
     maxQty,
@@ -154,6 +157,16 @@ export default function CartPanel() {
           <div className="cart-footer">
             <p className="cart-total">
               <span>Subtotal</span>
+              <strong>{formatPrice(cartSubtotal)}</strong>
+            </p>
+            {cartDiscountAmount > 0 && (
+              <p className="cart-total">
+                <span>Offer ({cartDiscountPercent}%)</span>
+                <strong>-{formatPrice(cartDiscountAmount)}</strong>
+              </p>
+            )}
+            <p className="cart-total">
+              <span>Total</span>
               <strong>{formatPrice(cartTotal)}</strong>
             </p>
 

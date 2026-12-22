@@ -9,7 +9,18 @@ import { formatPrice } from '../utils/format';
 import './CartPage.css';
 
 export default function CartPage() {
-  const { lines, cartTotal, cartCount, maxQty, setQty, removeFromCart, cartError } = useStore();
+  const {
+    lines,
+    cartSubtotal,
+    cartDiscountPercent,
+    cartDiscountAmount,
+    cartTotal,
+    cartCount,
+    maxQty,
+    setQty,
+    removeFromCart,
+    cartError,
+  } = useStore();
   const navigate = useNavigate();
   const checkout = useCheckoutStatus();
   useDocumentTitle('Your cart');
@@ -71,7 +82,10 @@ export default function CartPage() {
 
           <aside className="summary" aria-label="Order summary">
             <h2>Order summary</h2>
-            <p className="summary-row"><span>Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span><strong>{formatPrice(cartTotal)}</strong></p>
+            <p className="summary-row"><span>Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span><strong>{formatPrice(cartSubtotal)}</strong></p>
+            {cartDiscountAmount > 0 && (
+              <p className="summary-row"><span>Offer discount ({cartDiscountPercent}%)</span><strong>-{formatPrice(cartDiscountAmount)}</strong></p>
+            )}
             <p className="summary-row summary-total"><span>Total</span><strong>{formatPrice(cartTotal)}</strong></p>
             {checkout.available
               ? <Link to="/checkout" className="btn">Proceed to checkout</Link>

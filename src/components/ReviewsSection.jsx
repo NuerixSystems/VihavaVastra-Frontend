@@ -31,7 +31,21 @@ export default function ReviewsSection({ product }) {
         <button type="button" className="btn" onClick={startReview}>Write a review</button>
       </div>
       {notice && <p className="form-hint" role="status">{notice}</p>}
-      {showForm && <ReviewForm product={product} onCancel={() => setShowForm(false)} onSaved={() => { setShowForm(false); setNotice('Thank you. Your review has been submitted and will appear after admin approval.'); reload(); }} />}
+      {showForm && (
+        <ReviewForm
+          product={product}
+          onCancel={() => setShowForm(false)}
+          onSaved={(saved) => {
+            setShowForm(false);
+            setNotice(
+              saved?.status === 'approved'
+                ? 'Thank you. Your review is published.'
+                : 'Thank you. Your review has been submitted and is waiting for admin approval.'
+            );
+            reload();
+          }}
+        />
+      )}
       {status === 'loading' && <p>Loading reviews…</p>}
       {status === 'error' && <p className="field-error" role="alert">{error}</p>}
       {status === 'ready' && reviews.length === 0 && <p className="muted">Be the first to share your experience.</p>}
