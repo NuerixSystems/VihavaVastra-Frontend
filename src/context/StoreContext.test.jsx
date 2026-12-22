@@ -6,15 +6,19 @@ import { StoreProvider, useStore } from './StoreContext';
 const mocks = vi.hoisted(() => ({
   fetchCart: vi.fn(),
   addItem: vi.fn(),
+  fetchOffers: vi.fn(),
   session: { token: 'test-token', customer: { id: '1' } },
   listeners: new Set(),
 }));
 
 vi.mock('../services/api', () => ({ apiEnabled: () => true }));
+vi.mock('../services/offers', () => ({
+  fetchStoreOffers: mocks.fetchOffers,
+}));
 vi.mock('../services/catalog', () => ({
   getProductById: (id) => {
-    if (id === 'saree') return { id, designs: [], price: 100 };
-    if (id === 'frocks') return { id, slug: id, name: 'Frocks', designs: [], price: 800, image: '' };
+    if (id === 'saree') return { id, categoryId: 1, designs: [], price: 100 };
+    if (id === 'frocks') return { id, categoryId: 2, slug: id, name: 'Frocks', designs: [], price: 800, image: '' };
     return null;
   },
 }));
@@ -43,11 +47,65 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   mocks.session = { token: 'test-token', customer: { id: '1' } };
+  mocks.fetchOffers.mockResolvedValue([]);
   mocks.listeners.clear();
 });
 afterEach(cleanup);
 
 describe('server cart synchronization', () => {
+  it('applies the highest active offer to a guest cart', async () => {
+    mocks.session = null;
+    mocks.fetchOffers.mockResolvedValue([
+      { id: 1, discount_percent: 5 },
+      { id: 2, discount_percent: 10 },
+    ]);
+    localStorage.setItem(
+      'vihana-vastra:store:v1',
+      JSON.stringify({
+        cart: [{ id: 'saree', qty: 1 }],
+        wishlist: [],
+      }),
+    );
+
+    const wrapper = ({ children }) => <StoreProvider>{children}</StoreProvider>;
+    const { result } = renderHook(() => useStore(), { wrapper });
+
+    await waitFor(() => expect(result.current.cartDiscountPercent).toBe(10));
+    expect(result.current.cartSubtotal).toBe(100);
+    expect(result.current.cartDiscountAmount).toBe(10);
+    expect(result.current.cartTotal).toBe(90);
+  });
+
+  it('checks the full cart minimum and discounts only selected categories', async () => {
+    mocks.session = null;
+    mocks.fetchOffers.mockResolvedValue([
+      {
+        id: 1,
+        discount_percent: 10,
+        eligible_category_ids: [1],
+        minimum_purchase: 2000,
+      },
+    ]);
+    localStorage.setItem(
+      'vihana-vastra:store:v1',
+      JSON.stringify({
+        cart: [
+          { id: 'saree', qty: 10 },
+          { id: 'frocks', qty: 2 },
+        ],
+        wishlist: [],
+      }),
+    );
+
+    const wrapper = ({ children }) => <StoreProvider>{children}</StoreProvider>;
+    const { result } = renderHook(() => useStore(), { wrapper });
+
+    await waitFor(() => expect(result.current.cartDiscountPercent).toBe(10));
+    expect(result.current.cartSubtotal).toBe(2600);
+    expect(result.current.cartDiscountAmount).toBe(100);
+    expect(result.current.cartTotal).toBe(2500);
+  });
+
   it('uses the selected variant size and price for each cart line', async () => {
     mocks.fetchCart.mockResolvedValue({
       items: [

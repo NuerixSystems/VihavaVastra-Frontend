@@ -51,7 +51,7 @@ const loadRazorpayCheckout = () => new Promise((resolve, reject) => {
 });
 
 export default function Checkout() {
-  const { lines, cartTotal, refreshCart } = useStore();
+  const { lines, cartSubtotal, cartDiscountPercent, cartDiscountAmount, cartTotal, refreshCart } = useStore();
   const { open } = useUI();
   const checkout = useCheckoutStatus();
   const loggedIn = useIsLoggedIn();
@@ -351,7 +351,8 @@ export default function Checkout() {
           <ul className="checkout-product-list">
             {lines.map((line) => <li key={line.key}><SafeImage src={line.product.image} alt={line.product.name} label={line.product.name} /><div><strong>{line.product.name}</strong>{line.design && <small>Design: {line.design.label}</small>}<small>Qty: {line.qty}</small></div><b>{formatPrice(line.product.price * line.qty)}</b></li>)}
           </ul>
-          <p>Subtotal: {formatPrice(cartTotal)}</p>
+          <p>Subtotal: {formatPrice(cartSubtotal)}</p>
+          {cartDiscountAmount > 0 && <p>Offer discount ({cartDiscountPercent}%): -{formatPrice(cartDiscountAmount)}</p>}
           <p>Delivery: {shippingLoading ? 'Calculating…' : shipping === null ? 'Enter a valid delivery location' : formatPrice(shipping)}</p>
           {shippingError && <p className="checkout-error" role="alert">{shippingError}</p>}
           <div className="checkout-summary-total"><span>Total payable</span><strong>{shipping === null ? '—' : formatPrice(cartTotal + shipping)}</strong></div>
