@@ -6,6 +6,7 @@ import { StoreProvider, useStore } from './StoreContext';
 const mocks = vi.hoisted(() => ({
   fetchCart: vi.fn(),
   addItem: vi.fn(),
+  removeItem: vi.fn(),
   fetchOffers: vi.fn(),
   session: { token: 'test-token', customer: { id: '1' } },
   listeners: new Set(),
@@ -33,7 +34,7 @@ vi.mock('../services/session', () => ({
 vi.mock('../services/cart', () => ({
   fetchServerCart: mocks.fetchCart,
   serverAddItem: mocks.addItem,
-  serverRemoveItem: vi.fn(),
+  serverRemoveItem: mocks.removeItem,
   serverUpdateItem: vi.fn(),
   serverClearCart: vi.fn(),
 }));
@@ -48,11 +49,34 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.session = { token: 'test-token', customer: { id: '1' } };
   mocks.fetchOffers.mockResolvedValue([]);
+  mocks.removeItem.mockResolvedValue({ items: [] });
   mocks.listeners.clear();
 });
 afterEach(cleanup);
 
 describe('server cart synchronization', () => {
+  it('removes unavailable server cart items before rendering the cart', async () => {
+    mocks.fetchCart
+      .mockResolvedValueOnce({
+        items: [
+          { id: 21, productId: 'test-product', qty: 1 },
+          { id: 22, productId: 'saree', qty: 1 },
+        ],
+      })
+      .mockResolvedValueOnce({
+        items: [
+          { id: 22, productId: 'saree', qty: 1 },
+        ],
+      });
+
+    const wrapper = ({ children }) => <StoreProvider>{children}</StoreProvider>;
+    const { result } = renderHook(() => useStore(), { wrapper });
+
+    await waitFor(() => expect(result.current.lines).toHaveLength(1));
+    expect(mocks.removeItem).toHaveBeenCalledWith(21);
+    expect(result.current.lines[0].product.id).toBe('saree');
+  });
+
   it('applies the highest active offer to a guest cart', async () => {
     mocks.session = null;
     mocks.fetchOffers.mockResolvedValue([
