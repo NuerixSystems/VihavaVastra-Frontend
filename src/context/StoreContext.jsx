@@ -122,6 +122,7 @@ export function StoreProvider({ children }) {
   const cartRevision = useRef(0);
   const mutationInFlight = useRef(false);
   const busyRequests = useRef(0);
+  const staleCleanupInFlight = useRef(null);
 
   const beginBusy = () => {
     busyRequests.current += 1;
@@ -158,7 +159,47 @@ export function StoreProvider({ children }) {
       try {
         beginBusy();
 
-        const cart = await fetchServerCart();
+        let cart = await fetchServerCart();
+        const serverItems = Array.isArray(cart?.items)
+          ? cart.items
+          : Array.isArray(cart?.cart?.items)
+            ? cart.cart.items
+            : Array.isArray(cart?.lines)
+              ? cart.lines
+              : [];
+        const unavailableItems = serverItems.filter((item) => {
+          const productId =
+            item.productId ??
+            item.product_id ??
+            item.product?.id;
+
+          return productId != null &&
+            !getProductById(productId) &&
+            !getProductById(String(productId));
+        });
+
+        if (unavailableItems.length) {
+          if (!staleCleanupInFlight.current) {
+            staleCleanupInFlight.current = Promise.all(
+              unavailableItems.map(async (item) => {
+                const itemId = item.cart_item_id ?? item.id;
+                if (itemId == null) return;
+
+                try {
+                  await serverRemoveItem(itemId);
+                } catch (error) {
+                  if (error?.status !== 404) throw error;
+                }
+              })
+            ).then(() => fetchServerCart());
+          }
+
+          try {
+            cart = await staleCleanupInFlight.current;
+          } finally {
+            staleCleanupInFlight.current = null;
+          }
+        }
 
         if (
           !cancelled &&
