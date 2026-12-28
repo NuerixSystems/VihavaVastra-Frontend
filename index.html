@@ -20,26 +20,32 @@
     <!-- Open Graph / WhatsApp / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vihana Vastra" />
+
     <meta
       property="og:title"
       content="Vihana Vastra — Timeless Indian Sarees"
     />
+
     <meta
       property="og:description"
       content="Discover graceful sarees for every occasion at Vihana Vastra."
     />
+
     <meta
       property="og:url"
       content="https://vihanavastra.com/"
     />
+
     <meta
       property="og:image"
       content="https://vihanavastra.com/vihana-vastra-logo.png"
     />
+
     <meta
       property="og:image:secure_url"
       content="https://vihanavastra.com/vihana-vastra-logo.png"
     />
+
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:alt" content="Vihana Vastra — Timeless Indian Sarees" />
     <meta property="og:image:width" content="1200" />
@@ -47,14 +53,17 @@
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
+
     <meta
       name="twitter:title"
       content="Vihana Vastra — Timeless Indian Sarees"
     />
+
     <meta
       name="twitter:description"
       content="Discover graceful sarees for every occasion at Vihana Vastra."
     />
+
     <meta
       name="twitter:image"
       content="https://vihanavastra.com/vihana-vastra-logo.png"
@@ -64,10 +73,57 @@
     <link rel="icon" href="/vihana-vastra-icon.png" />
 
     <title>Vihana Vastra — Timeless Indian Sarees</title>
+
+    <!-- Meta Pixel Code -->
+    <script>
+      !function(f,b,e,v,n,t,s)
+      {
+        if(f.fbq)return;
+        n=f.fbq=function(){
+          n.callMethod ?
+          n.callMethod.apply(n,arguments) : n.queue.push(arguments)
+        };
+
+        if(!f._fbq)f._fbq=n;
+
+        n.push=n;
+        n.loaded=!0;
+        n.version='2.0';
+        n.queue=[];
+
+        t=b.createElement(e);
+        t.async=!0;
+        t.src=v;
+
+        s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)
+      }(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+
+      fbq('init', '1057040960801993');
+      fbq('track', 'PageView');
+    </script>
+    <!-- End Meta Pixel Code -->
+
   </head>
 
   <body>
+
+    <!-- Meta Pixel NoScript -->
+    <noscript>
+      <img
+        height="1"
+        width="1"
+        style="display:none"
+        src="https://www.facebook.com/tr?id=1057040960801993&ev=PageView&noscript=1"
+        alt=""
+      />
+    </noscript>
+    <!-- End Meta Pixel NoScript -->
+
     <div id="root"></div>
+
     <script type="module" src="/src/main.jsx"></script>
+
   </body>
 </html>

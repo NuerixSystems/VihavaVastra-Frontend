@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, MapPin, PackageCheck, QrCode, ShieldCheck } from 'lucide-react';
 import SafeImage from '../components/SafeImage';
@@ -22,6 +22,7 @@ import {
 import { formatPrice } from '../utils/format';
 import './CartPage.css';
 import './Checkout.css';
+import { trackMetaEvent, trackMetaPurchaseOnce } from '../utils/metaPixel';
 
 const emptyAddress = {
   name: '', phone: '', addressLine: '', addressLine2: '',
@@ -71,7 +72,30 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState('');
   const [paymentProcessing, setPaymentProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState('');
+  const initiateCheckoutSent = useRef(false);
   useDocumentTitle(createdOrder ? 'Complete payment' : 'Checkout');
+
+  // Meta Pixel: checkout opened with a non-empty cart. Fire once per mount.
+  useEffect(() => {
+    if (!lines.length || initiateCheckoutSent.current || createdOrder) return;
+
+    const contents = lines.map((line) => ({
+      id: String(line.product?.id ?? line.productId ?? line.id ?? ''),
+      quantity: Number(line.qty) || 1,
+      item_price: Number(line.product?.price ?? line.price ?? 0),
+    })).filter((item) => item.id);
+
+    if (!contents.length) return;
+    initiateCheckoutSent.current = true;
+    trackMetaEvent('InitiateCheckout', {
+      content_ids: contents.map((item) => item.id),
+      contents,
+      content_type: 'product',
+      num_items: contents.reduce((total, item) => total + item.quantity, 0),
+      value: Number(cartTotal) || 0,
+      currency: 'INR',
+    });
+  }, [lines, cartTotal, createdOrder]);
 
   const selectedAddress = addingAddress ? form : addresses.find((address) => String(address.id) === selectedId);
   const state = selectedAddress?.state || '';
@@ -157,6 +181,18 @@ export default function Checkout() {
             try {
               const verified = await verifyRazorpayPayment(order.number || order.id, response);
               const verifiedOrder = verified?.order || {};
+              const verifiedStatus = String(
+                verifiedOrder.payment_status ?? verifiedOrder.paymentStatus ?? verified?.payment_status ?? ''
+              ).toLowerCase();
+              if (verifiedStatus === 'paid') {
+                trackMetaPurchaseOnce({
+                  ...order,
+                  ...verifiedOrder,
+                  id: String(verifiedOrder.id ?? order.id),
+                  number: verifiedOrder.number ?? order.number,
+                  total: Number(verifiedOrder.total ?? verifiedOrder.total_amount ?? order.total),
+                });
+              }
               setCreatedOrder((old) => ({
                 ...old,
                 ...verifiedOrder,
@@ -228,6 +264,9 @@ export default function Checkout() {
       });
       if (!order?.id || order.id === 'undefined') throw new Error('The order API did not return an order ID. Please check your orders before retrying to avoid a duplicate.');
       setCreatedOrder(order);
+      if (paymentMethod === PAYMENT_METHODS.cod) {
+        trackMetaPurchaseOnce(order);
+      }
       try {
         sessionStorage.removeItem(requestKey);
       } catch {
