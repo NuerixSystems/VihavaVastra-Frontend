@@ -20,6 +20,7 @@ import { getSession } from '../services/auth';
 import { formatPrice } from '../utils/format';
 import NotFound from './NotFound';
 import './ProductPage.css';
+import { trackMetaEvent } from '../utils/metaPixel';
 
 function sanitizeDescriptionHtml(input) {
   if (!input || typeof input !== 'string') return '';
@@ -418,6 +419,18 @@ function ProductDetails({ product }) {
     ? parsedVariantPrice
     : product.price;
 
+  // Meta Pixel: product detail viewed. Base Pixel and PageView are unchanged.
+  useEffect(() => {
+    if (!product?.id) return;
+    trackMetaEvent('ViewContent', {
+      content_ids: [String(product.id)],
+      content_type: 'product',
+      content_name: product.name || 'Product',
+      value: Number(displayPrice) || 0,
+      currency: 'INR',
+    });
+  }, [product?.id, product?.name, displayPrice]);
+
   // Build a strictly color-scoped gallery. Prefer the color NAME when the
   // variant row includes it (some storefront APIs expose a different ID shape
   // from variant-options); otherwise compare normalized color IDs. Never use
@@ -674,8 +687,24 @@ function ProductDetails({ product }) {
       return;
     }
 
-    if (!result.ok && result.reason !== 'login-required' && result.reason !== 'design-required') {
-      setCartError(result.message || 'Could not add this item to your cart.');
+    if (result?.ok) {
+      trackMetaEvent('AddToCart', {
+        content_ids: [String(product.id)],
+        content_type: 'product',
+        content_name: product.name || 'Product',
+        value: Number(displayPrice) || 0,
+        currency: 'INR',
+        contents: [{
+          id: String(product.id),
+          quantity: 1,
+          item_price: Number(displayPrice) || 0,
+        }],
+      });
+      return;
+    }
+
+    if (result?.reason !== 'login-required' && result?.reason !== 'design-required') {
+      setCartError(result?.message || 'Could not add this item to your cart.');
     }
   };
 
