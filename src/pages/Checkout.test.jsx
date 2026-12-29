@@ -23,7 +23,7 @@ vi.mock('../hooks/useCheckoutStatus', () => ({
   }),
 }));
 vi.mock('../hooks/useIsLoggedIn', () => ({ useIsLoggedIn: () => true }));
-vi.mock('../services/auth', () => ({ getSession: () => ({ customer: { id: 1 } }) }));
+vi.mock('../services/auth', () => ({ getSession: () => ({ customer: { id: 1, email: 'account@example.com' } }) }));
 vi.mock('../services/address', () => ({
   getAddresses: async () => [{ id: 7, name: 'Test', addressLine: 'Street', city: 'Chennai', state: 'Tamil Nadu', pincode: '600001', isDefault: true }],
   createAddress: vi.fn(),
@@ -53,8 +53,21 @@ it('limits delivery notes to the backend limit when placing an order', async () 
   await waitFor(() => expect(mocks.placeOrder).toHaveBeenCalledWith(
     expect.objectContaining({
       addressId: 7,
+      email: 'account@example.com',
       notes: 'a'.repeat(500),
       paymentMethod: 'cod',
     }),
   ));
+});
+
+it('requires a valid email before placing an order', async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter><Checkout /></MemoryRouter>);
+  const email = await screen.findByLabelText('Email address');
+  await user.clear(email);
+  await user.type(email, 'not-an-email');
+  await user.click(screen.getByRole('button', { name: 'Place COD order' }));
+
+  expect(email.checkValidity()).toBe(false);
+  expect(mocks.placeOrder).not.toHaveBeenCalled();
 });

@@ -59,6 +59,7 @@ export default function Checkout() {
   const [addresses, setAddresses] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [form, setForm] = useState(emptyAddress);
+  const [orderEmail, setOrderEmail] = useState(() => getSession()?.customer?.email || '');
   const [addingAddress, setAddingAddress] = useState(false);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(true);
@@ -233,6 +234,11 @@ export default function Checkout() {
     if (submitting || createdOrder) return;
     setError('');
     if (!getSession()) { open('login'); setError('Please log in before placing your order.'); return; }
+    const normalizedEmail = orderEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Enter a valid email address before placing your order.');
+      return;
+    }
     if (!lines.length) return;
     if (shipping === null || shippingLoading) { setError('Calculate shipping for your delivery address before ordering.'); return; }
     if (!paymentMethod) { setError('Select a payment method before ordering.'); return; }
@@ -258,6 +264,7 @@ export default function Checkout() {
       }
       const order = await placeOrderRemote({
         addressId,
+        email: normalizedEmail,
         requestId,
         notes: notes.trim(),
         paymentMethod,
@@ -362,6 +369,17 @@ export default function Checkout() {
                 {addresses.length > 0 && <button type="button" className="checkout-text-button" onClick={() => setAddingAddress(false)}>Use a saved address</button>}
               </div>
             )}
+            <label className="field" htmlFor="checkout-email">Email address
+              <input
+                id="checkout-email"
+                type="email"
+                value={orderEmail}
+                onChange={(event) => setOrderEmail(event.target.value)}
+                autoComplete="email"
+                maxLength={255}
+                required
+              />
+            </label>
           </section>
           <section className="checkout-panel">
             <div className="checkout-panel-heading"><span className="checkout-step">2</span><div><h2>Order notes</h2><p>Any delivery instructions? (Optional)</p></div></div>

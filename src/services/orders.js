@@ -43,11 +43,12 @@ export const getShippingQuote = (address) => api('/shipping/quote', {
   body: { state: address.state, area: address.city, pincode: address.pincode },
 });
 
-export async function placeOrderRemote({ addressId, requestId, notes = '', paymentMethod }) {
+export async function placeOrderRemote({ addressId, email, requestId, notes = '', paymentMethod }) {
   const response = await api('/orders', {
     method: 'POST',
     body: {
       address_id: Number(addressId),
+      email,
       request_id: requestId,
       notes,
       payment_method: paymentMethod,
